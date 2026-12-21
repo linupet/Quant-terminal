@@ -1,0 +1,37 @@
+# Lokala hooks: samma verktygsversioner som i backend/frontend, inga extra nedladdningar.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format (backend)
+        entry: uv --project backend run ruff format --config backend/pyproject.toml
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check (backend)
+        entry: uv --project backend run ruff check --fix --config backend/pyproject.toml
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy (backend)
+        entry: bash -c 'cd backend && uv run mypy'
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: prettier
+        name: prettier (frontend)
+        entry: bash -c 'cd frontend && pnpm exec prettier --check .'
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+      - id: detect-secrets
+        name: inga hemligheter
+        entry: uv --project backend run detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        exclude: (pnpm-lock\.yaml|uv\.lock)$
+      - id: no-env-files
+        name: inga .env-filer
+        entry: .env-filer får aldrig checkas in
+        language: fail
+        files: (^|/)\.env(\..+)?$
+        exclude: \.env\.example$

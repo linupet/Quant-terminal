@@ -32,6 +32,22 @@ yfinance (kontroll) ─┘                                              │
 3. **Data ändras aldrig i efterhand.** Varje synk blir en ny version.
 4. **Inga hemligheter i repot.** API-nycklar ligger i `.env`, som git ignorerar.
 
-## Kom igång
+## Kom igång (utveckling)
 
-Instruktioner läggs till när Fas 0 är klar.
+Kräver [uv](https://docs.astral.sh/uv/), Node 22 och [pnpm](https://pnpm.io/) (`corepack enable`). Docker Compose läggs till i issue #4.
+
+```bash
+make setup         # installerar allt och aktiverar pre-commit
+make check         # samma kontroller som CI: kodstil, typer, tester, hemligheter
+make dev-backend   # API på http://localhost:8000 (GET /health)
+make dev-frontend  # terminalen på http://localhost:5173
+```
+
+Kör `make help` för alla kommandon.
+
+## Struktur
+
+```
+backend/    Python 3.13 – API, datalager, motorer (paketet quant_terminal)
+frontend/   React + TypeScript – terminalen
+```
