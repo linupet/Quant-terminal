@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from quant_terminal import __version__
 from quant_terminal.data.tiingo import TiingoAdapter
+from quant_terminal.data.yahoo import YahooControl
 from quant_terminal.net import BudgetGuard, SafeHttpClient, load_sources
 from quant_terminal.settings import get_settings
 from quant_terminal.universe import UniverseError, list_universes, load_universe
@@ -59,6 +60,28 @@ def _data_check_tiingo(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+def _data_compare(args: argparse.Namespace) -> int:
+    """Jämför Tiingo och Yahoo för en ticker de senaste dagarna (ett anrop mot vardera)."""
+    settings = get_settings()
+    sources = load_sources()
+    budget = BudgetGuard(settings.budget_db_path)
+    start = datetime.now(UTC).date() - timedelta(days=args.days)
+    with SafeHttpClient(sources, budget) as client:
+        result = TiingoAdapter(client, settings.tiingo_api_key).fetch_daily(
+            args.ticker, start=start
+        )
+    if not result.ok or not result.bars:
+        print(f"Tiingo {args.ticker}: {result.status} {result.message}")
+        return 1
+    report = YahooControl(sources, budget).check_many(
+        {args.ticker: result.bars}, window_days=args.days, tolerance=args.tolerance / 100
+    )
+    print(report.format())
+    if report.checked and not report.deviations:
+        print(f"  {args.ticker}: alla {len(result.bars)} dagar stämmer mellan Tiingo och Yahoo.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Bygger argumenttolken med alla underkommandon."""
     parser = argparse.ArgumentParser(prog="qt", description="Quant Terminal")
@@ -79,6 +102,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     check.add_argument("--ticker", default="SPY")
     check.set_defaults(func=_data_check_tiingo)
+    compare = dsub.add_parser(
+        "compare", help="jämför Tiingo och Yahoo för en ticker (ett anrop mot vardera)"
+    )
+    compare.add_argument("--ticker", default="SPY")
+    compare.add_argument("--days", type=int, default=15, help="kalenderdagar bakåt")
+    compare.add_argument("--tolerance", type=float, default=0.5, help="tolerans i procent")
+    compare.set_defaults(func=_data_compare)
     return parser
 
 

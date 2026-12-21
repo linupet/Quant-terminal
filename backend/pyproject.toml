@@ -10,6 +10,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "uvicorn[standard]>=0.58.0",
+    "yfinance>=1.9.0",
 ]
 
 [project.scripts]
@@ -40,6 +41,11 @@ strict = true
 mypy_path = "src"
 packages = ["quant_terminal"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# yfinance och pandas saknar typinformation. Gränssnittet kapslas in i data/yahoo.py.
+module = ["yfinance", "yfinance.*", "pandas", "pandas.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

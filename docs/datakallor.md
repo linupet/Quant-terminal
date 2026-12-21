@@ -50,6 +50,25 @@ docker compose exec backend qt data check-tiingo
 docker compose exec backend qt data check-tiingo --ticker NVDA
 ```
 
+## Yahoo som kontrollkälla
+
+`quant_terminal.data.yahoo.YahooControl` hämtar stängningskurser via yfinance och jämför dem med Tiingo. Yahoo används **aldrig som huvudkälla**, eftersom det saknar officiellt API.
+
+- **Budget och strypning:** yfinance gör sina egna HTTP-anrop och kan inte gå genom `SafeHttpClient`. Budgeten för källan `yahoo` (160 per timme, 800 per dygn) reserveras därför före varje anrop, med minst 1 sekund mellan anropen. Vilka värdar som anropas styrs av yfinance (Yahoos egna domäner).
+- **Splitjustering:** Yahoos `Close` är splitjusterad, medan Tiingos `close` är råpriset. Jämförelsen räknar om Tiingos råpriser till splitjusterad bas. Annars skulle varje dag före en split se ut som en avvikelse.
+- **Fel hos Yahoo stoppar aldrig något.** Rate limit, avbrott och saknad data rapporteras som "ej tillgänglig".
+- **Rapporten** innehåller en rad per avvikelse med ticker, datum, Tiingos värde, Yahoos värde och skillnaden i procent. Den visar också dagar som saknas hos den ena källan. Standardtoleransen är 0,5 %.
+- Yahoos pågående handelsdag, efter Tiingos senaste dag, ignoreras.
+
+### Jämför en ticker själv
+
+Ett anrop mot vardera källan:
+
+```bash
+docker compose exec backend qt data compare --ticker NVDA
+docker compose exec backend qt data compare --ticker NVDA --days 30 --tolerance 0.1
+```
+
 ## Lägga till en källa
 
 1. Lägg till `[sources.<namn>]` i `config/sources.toml`.

@@ -21,6 +21,7 @@ spdx = [
   "Unlicense",
   "CC0-1.0",
   "BlueOak-1.0.0",
+  "Zlib",
 ]
 
 [aliases]
@@ -40,6 +41,12 @@ ecosystem = "python"
 package = "detect-secrets"
 license = "Apache-2.0"
 reason = "Metadata anger UNKNOWN; projektets LICENSE-fil är Apache-2.0 (github.com/Yelp/detect-secrets)."
+
+[[overrides]]
+ecosystem = "python"
+package = "peewee"
+license = "MIT"
+reason = "Metadata anger ingen licens; den medföljande LICENSE-filen är MIT-texten (github.com/coleifer/peewee). Beroende till yfinance."
 
 [denied]
 # Betalversioner och paket med kommersiell licens. Stödjer jokertecken (*).
