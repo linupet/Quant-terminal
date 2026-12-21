@@ -18,7 +18,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
@@ -132,30 +132,41 @@ class Deviation:
         return (self.yahoo - self.tiingo) / self.tiingo * 100
 
 
+def comparison_period(
+    tiingo_days: Iterable[date], yahoo_days: Iterable[date]
+) -> tuple[date, date] | None:
+    """Perioden som båda källorna täcker: från den senare första dagen till den tidigare sista.
+
+    Dagar utanför perioden har aldrig efterfrågats från båda, så de jämförs inte (#27).
+    """
+    t, y = list(tiingo_days), list(yahoo_days)
+    if not t or not y:
+        return None
+    first, last = max(min(t), min(y)), min(max(t), max(y))
+    return (first, last) if first <= last else None
+
+
 def compare_closes(
     ticker: str,
     tiingo_bars: Sequence[DailyBar],
     yahoo_rows: Sequence[YahooRow],
     tolerance: float = DEFAULT_TOLERANCE,
 ) -> list[Deviation]:
-    """Jämför stängningskurser dag för dag i Yahoos period.
+    """Jämför stängningskurser dag för dag i perioden som båda källorna täcker.
 
     `tiingo_bars` ska sträcka sig till senast tillgängliga dag, så att alla splittar
-    efter de jämförda dagarna finns med. Yahoo-dagar efter Tiingos sista dag hoppas
-    över, eftersom Yahoo kan visa en pågående handelsdag som inte är klar än.
+    efter de jämförda dagarna finns med. Yahoo-dagar efter Tiingos sista dag ingår
+    aldrig, eftersom Yahoo kan visa en pågående handelsdag som inte är klar än.
     """
-    if not tiingo_bars or not yahoo_rows:
-        return []
     tiingo = split_adjusted_closes(tiingo_bars)
     yahoo = {r["day"]: r["close"] for r in yahoo_rows}
-    last_tiingo = max(tiingo)
-    first = min(yahoo)
-    last = min(max(yahoo), last_tiingo)
+    period = comparison_period(tiingo, yahoo)
+    if period is None:
+        return []
+    first, last = period
 
     deviations: list[Deviation] = []
-    for day in sorted((set(tiingo) | set(yahoo)) - {d for d in yahoo if d > last_tiingo}):
-        if not first <= day <= last:
-            continue
+    for day in sorted(d for d in set(tiingo) | set(yahoo) if first <= d <= last):
         t, y = tiingo.get(day), yahoo.get(day)
         if y is None:
             deviations.append(Deviation(ticker, day, DeviationKind.MISSING_IN_YAHOO, tiingo=t))
@@ -172,6 +183,7 @@ class ControlReport:
 
     tolerance: float = DEFAULT_TOLERANCE
     checked: list[str] = field(default_factory=list)
+    compared_days: int = 0
     unavailable: dict[str, str] = field(default_factory=dict)
     deviations: list[Deviation] = field(default_factory=list)
     stopped_reason: str = ""
@@ -179,7 +191,8 @@ class ControlReport:
     def format(self) -> str:
         """Rapport i textform: en rad per avvikelse."""
         lines = [
-            f"Kontroll mot Yahoo: {len(self.checked)} tickers jämförda, "
+            f"Kontroll mot Yahoo: {len(self.checked)} tickers och "
+            f"{self.compared_days} dagar jämförda, "
             f"{len(self.deviations)} avvikelser (tolerans {self.tolerance:.1%}), "
             f"{len(self.unavailable)} ej tillgängliga hos Yahoo."
         ]
@@ -260,4 +273,8 @@ class YahooControl:
                 continue
             report.checked.append(ticker)
             report.deviations.extend(compare_closes(ticker, bars, rows, tolerance))
+            period = comparison_period((b.day for b in bars), (r["day"] for r in rows))
+            if period is not None:
+                days = {b.day for b in bars} | {r["day"] for r in rows}
+                report.compared_days += sum(1 for d in days if period[0] <= d <= period[1])
         return report

@@ -266,7 +266,7 @@ def test_rapporten_visar_ticker_datum_varden_och_skillnad(
         sources, budget, history_fn=lambda *_: yahoo_rows(closes), sleep=lambda _: None
     )
     text = control.check_many({"TEST": tiingo_bars()}).format()
-    assert "1 tickers jämförda, 2 avvikelser (tolerans 0.5%)" in text
+    assert "1 tickers och 5 dagar jämförda, 2 avvikelser (tolerans 0.5%)" in text
     assert "TEST   2026-11-04  avvikelse" in text
     assert "102.0000" in text
     assert "104.0000" in text
@@ -312,7 +312,7 @@ def test_cli_compare_utan_avvikelser(
 ) -> None:
     assert main(["data", "compare", "--ticker", "TEST"]) == 0
     out = capsys.readouterr().out
-    assert "1 tickers jämförda, 0 avvikelser" in out
+    assert "1 tickers och 5 dagar jämförda, 0 avvikelser" in out
     assert "alla 5 dagar stämmer mellan Tiingo och Yahoo" in out
 
 
@@ -325,3 +325,29 @@ def test_cli_compare_med_avvikelse(
     assert "1 avvikelser (tolerans 1.0%)" in out
     assert "2026-11-04  avvikelse" in out
     assert "stämmer" not in out
+
+
+# --- Bugg #27: jämförelsen ska bara gälla perioden båda källorna täcker ---
+
+
+def test_dagar_fore_tiingos_forsta_dag_ar_inte_saknade() -> None:
+    """Återskapar #27: Tiingo hämtat från 4 nov, Yahoo från 2 nov."""
+    bars = [b for b in tiingo_bars() if b.day >= date(2026, 11, 4)]
+    assert compare_closes("TEST", bars, yahoo_rows(YAHOO_TEST)) == []
+
+
+def test_luckor_inne_i_gemensamma_perioden_rapporteras_fortfarande() -> None:
+    # 2 nov (före perioden) och 4 nov (inne i perioden) saknas. Spliten 5 nov behålls.
+    bars = [b for b in tiingo_bars() if b.day not in (date(2026, 11, 2), date(2026, 11, 4))]
+    devs = compare_closes("TEST", bars, yahoo_rows(YAHOO_TEST))
+    assert [(d.day, d.kind) for d in devs] == [(date(2026, 11, 4), DeviationKind.MISSING_IN_TIINGO)]
+
+
+def test_rapporten_visar_antal_jamforda_dagar(sources: Sources, budget: BudgetGuard) -> None:
+    bars = [b for b in tiingo_bars() if b.day >= date(2026, 11, 4)]
+    control = YahooControl(
+        sources, budget, history_fn=lambda *_: yahoo_rows(YAHOO_TEST), sleep=lambda _: None
+    )
+    report = control.check_many({"TEST": bars})
+    assert report.compared_days == 3
+    assert "3 dagar jämförda" in report.format()
