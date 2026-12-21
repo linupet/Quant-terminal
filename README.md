@@ -64,6 +64,15 @@ make up                   # bygger och startar Postgres, backend och terminalen
 
 Öppna sedan **http://localhost:8080**. Hälsokontrollen finns på http://localhost:8080/health.
 
+**Hämta data första gången** (kräver `TIINGO_API_KEY` i `.env`):
+
+```bash
+docker compose exec backend qt data sync     # cirka 37 anrop mot Tiingo och 37 mot Yahoo
+docker compose exec backend qt data status
+```
+
+Därefter sköter tjänsten `sync` en uppdatering per dygn.
+
 | Kommando | Gör |
 |---|---|
 | `make up` | Bygger och startar allt, väntar tills alla tjänster är friska |

@@ -87,6 +87,16 @@ jobs:
           grep -q "Datasjön är tom" /tmp/snap.txt
           docker compose exec -T backend sh -c 'touch /app/data/skrivtest && rm /app/data/skrivtest'
 
+      - name: Synkstatus och schemaläggare
+        run: |
+          docker compose exec -T backend qt data status | tee /tmp/status.txt
+          grep -q "Ingen synk har körts än" /tmp/status.txt
+          docker compose exec -T backend qt data verify | grep -q "Datasjön är tom"
+          test "$(docker compose ps --format '{{.State}}' sync)" = "running"
+          sleep 3
+          docker compose logs sync | tee /tmp/sync.log
+          grep -q "Väntar på första manuella synken" /tmp/sync.log
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 

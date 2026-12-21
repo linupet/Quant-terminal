@@ -34,6 +34,23 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  sync:
+    # Schemalagd synk en gång per dygn (SYNC_AT, SYNC_TZ i .env, standard 03:00 svensk tid).
+    # Kör aldrig den första synken själv: starta den med `docker compose exec backend qt data sync`.
+    build: ./backend
+    command: ["qt", "data", "schedule"]
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - datalake:/app/data
+      - ./config:/app/config:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
   frontend:
     build: ./frontend
     ports:

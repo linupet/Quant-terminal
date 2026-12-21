@@ -1,14 +1,18 @@
 """Kommandoraden `qt`."""
 
 import argparse
+import logging
 import sys
-from datetime import UTC, datetime, timedelta
+import time as time_module
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 
 from quant_terminal import __version__
 from quant_terminal.data.lake import DataLake
 from quant_terminal.data.quality import QualityConfig, run_checks
+from quant_terminal.data.sync import read_status, run_sync, schedule_loop
 from quant_terminal.data.tiingo import TiingoAdapter
 from quant_terminal.data.yahoo import YahooControl
 from quant_terminal.net import BudgetGuard, SafeHttpClient, load_sources
@@ -125,6 +129,118 @@ def _data_quality(args: argparse.Namespace) -> int:
     return 0
 
 
+def _do_sync(universe_name: str, *, full: bool, control: bool) -> int:
+    settings = get_settings()
+    sources = load_sources()
+    budget = BudgetGuard(settings.budget_db_path)
+    lake = DataLake(settings.lake_dir)
+    with SafeHttpClient(sources, budget) as client:
+        result = run_sync(
+            universe=load_universe(universe_name),
+            lake=lake,
+            tiingo=TiingoAdapter(client, settings.tiingo_api_key),
+            sources=sources,
+            budget=budget,
+            report_dir=settings.quality_report_dir,
+            status_path=settings.sync_status_path,
+            quality_config=QualityConfig.load(),
+            yahoo=YahooControl(sources, budget) if control else None,
+            full=full,
+        )
+    print(result.format())
+    return 0 if result.ok else 1
+
+
+def _data_sync(args: argparse.Namespace) -> int:
+    """Hämtar nya dagar, kontrollerar och godkänner en ny version."""
+    return _do_sync(args.universe, full=args.full, control=not args.no_control)
+
+
+def _data_status(_: argparse.Namespace) -> int:
+    """Senaste synk, gällande version och budgetförbrukning."""
+    settings = get_settings()
+    status = read_status(settings.sync_status_path)
+    lake = DataLake(settings.lake_dir)
+    if status is None:
+        print("Ingen synk har körts än. Kör: qt data sync")
+    else:
+        print(
+            f"Senaste synk: {status['started_at']} till {status['finished_at']} "
+            f"({status['mode']}, {status['universe']})"
+        )
+        print(f"  Resultat: {status['message']}")
+        print(f"  Kvalitet: {status['quality'] or '-'}, {status['new_rows']} nya rader")
+        failures = status.get("failures") or {}
+        if isinstance(failures, dict) and failures:
+            print(f"  Ej hämtade: {', '.join(sorted(failures))}")
+        if status.get("stopped_reason"):
+            print(f"  Avbruten: {status['stopped_reason']}")
+    current = lake.current()
+    if current:
+        info = lake.info(current)
+        print(
+            f"Gällande version: {current} ({info.rows} rader, {len(info.tickers)} tickers, "
+            f"{info.first_day} till {info.last_day})"
+        )
+    else:
+        print("Gällande version: ingen")
+    sources = load_sources()
+    budget = BudgetGuard(settings.budget_db_path)
+    for name in ("tiingo", "yahoo"):
+        u = budget.usage(sources.get(name))
+        print(
+            f"Budget {name}: {u.hour_used}/{u.hour_budget} senaste timmen, "
+            f"{u.day_used}/{u.day_budget} senaste dygnet"
+        )
+    return 0
+
+
+def _data_verify(_: argparse.Namespace) -> int:
+    """Kontrollerar kontrollsumman för alla versioner i datasjön."""
+    lake = DataLake(get_settings().lake_dir)
+    snapshots = lake.snapshots()
+    if not snapshots:
+        print("Datasjön är tom.")
+        return 0
+    bad = 0
+    for s in snapshots:
+        try:
+            lake.verify(s.id)
+            print(f"  ok   {s.id}")
+        except Exception as exc:
+            bad += 1
+            print(f"  FEL  {s.id}: {exc}")
+    print(f"{len(snapshots) - bad} av {len(snapshots)} versioner är oförändrade.")
+    return 1 if bad else 0
+
+
+def _data_schedule(args: argparse.Namespace) -> int:
+    """Kör synken en gång per dygn efter angiven lokal tid (långlivad process)."""
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    settings = get_settings()
+    hour, minute = (int(x) for x in settings.sync_at.split(":"))
+    tz = ZoneInfo(settings.sync_tz)
+
+    def last_run() -> datetime | None:
+        status = read_status(settings.sync_status_path)
+        return datetime.fromisoformat(str(status["started_at"])) if status else None
+
+    print(
+        f"Schemalagd synk efter kl. {settings.sync_at} ({settings.sync_tz}) varje dygn.", flush=True
+    )
+    schedule_loop(
+        lambda: _do_sync(args.universe, full=False, control=True),
+        last_run,
+        at=time(hour, minute),
+        tz=tz,
+        sleep=time_module.sleep,
+        max_checks=args.max_checks,
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Bygger argumenttolken med alla underkommandon."""
     parser = argparse.ArgumentParser(prog="qt", description="Quant Terminal")
@@ -159,6 +275,22 @@ def build_parser() -> argparse.ArgumentParser:
     quality.add_argument("--snapshot", help="id, standard är senaste godkända")
     quality.add_argument("--universe", default="us_semiconductors")
     quality.set_defaults(func=_data_quality)
+
+    sync = dsub.add_parser("sync", help="hämta nya dagar, kontrollera och godkänn")
+    sync.add_argument("--universe", default="us_semiconductors")
+    sync.add_argument("--full", action="store_true", help="hämta hela historiken igen")
+    sync.add_argument("--no-control", action="store_true", help="hoppa över kontrollen mot Yahoo")
+    sync.set_defaults(func=_data_sync)
+    dsub.add_parser("status", help="senaste synk, gällande version och budget").set_defaults(
+        func=_data_status
+    )
+    dsub.add_parser("verify", help="kontrollsumma för alla versioner").set_defaults(
+        func=_data_verify
+    )
+    schedule = dsub.add_parser("schedule", help="kör synken en gång per dygn (långlivad)")
+    schedule.add_argument("--universe", default="us_semiconductors")
+    schedule.add_argument("--max-checks", type=int, default=None, help=argparse.SUPPRESS)
+    schedule.set_defaults(func=_data_schedule)
     return parser
 
 

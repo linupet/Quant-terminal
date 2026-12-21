@@ -33,6 +33,10 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("data")
 
+    # Schemalagd synk: lokal tid och tidszon (efter amerikansk stängning och Tiingos uppdatering).
+    sync_at: str = Field(default="03:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    sync_tz: str = "Europe/Stockholm"
+
     @property
     def lake_dir(self) -> Path:
         """Roten för datasjön (Parquet-filer per källa och dataset)."""
@@ -42,6 +46,11 @@ class Settings(BaseSettings):
     def quality_report_dir(self) -> Path:
         """Kvalitetsrapporter per ögonblicksbild (JSON)."""
         return self.data_dir / "state" / "quality"
+
+    @property
+    def sync_status_path(self) -> Path:
+        """Statusfil från senaste synk (JSON)."""
+        return self.data_dir / "state" / "sync_status.json"
 
     @property
     def budget_db_path(self) -> Path:
