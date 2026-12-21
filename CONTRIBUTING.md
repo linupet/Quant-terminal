@@ -38,6 +38,7 @@ Kort sammanfattning i imperativ eller substantivform (#7)
 | Hemligheter | Bara i `.env`. Aldrig i kod, tester, loggar eller commit-meddelanden. |
 | Beroenden | Licens kontrolleras automatiskt. Nya beroenden förs in i [KOSTNAD.md](KOSTNAD.md) i samma PR. |
 | Datakällor | All utgående trafik går via den gemensamma HTTP-klienten med allowlist och budgetvakt |
+| Strategier | Följer ADR-0004 och har ett test som kör `check_no_lookahead` (kontroll av framåtblickande) |
 
 ## Arkitekturbeslut (ADR)
 
