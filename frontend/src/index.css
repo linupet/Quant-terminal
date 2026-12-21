@@ -1,0 +1,46 @@
+:root {
+  --bg: #000000;
+  --panel: #0b0b0b;
+  --amber: #ffb000;
+  --text: #e6e6e6;
+  --muted: #8a8a8a;
+  --border: #262626;
+  font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.terminal {
+  min-height: 100vh;
+}
+
+.terminal-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.brand {
+  color: var(--amber);
+  letter-spacing: 0.08em;
+}
+
+.status {
+  color: var(--muted);
+}
+
+.terminal-body {
+  padding: 12px;
+  font-size: 13px;
+}

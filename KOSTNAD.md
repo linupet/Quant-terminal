@@ -51,4 +51,31 @@ MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0, PSF-2.0, LGPL-3.0 (bara som bi
 
 ## Beroendelogg
 
-Fylls på i takt med att beroenden läggs till.
+Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av licenskontrollen (issue #3).
+
+### Backend (Python)
+
+| Paket | Licens | Används till | Tillagt i |
+|---|---|---|---|
+| fastapi | MIT | HTTP-API | #1 |
+| uvicorn | BSD-3-Clause | ASGI-server | #1 |
+| pydantic | MIT | Datamodeller och validering | #1 |
+| pydantic-settings | MIT | Konfiguration från `.env` | #1 |
+| pytest, pytest-cov | MIT | Tester och täckning (utveckling) | #1 |
+| httpx2 | BSD-3-Clause | Testklient för API:et (utveckling) | #1 |
+| ruff | MIT | Kodstil och linting (utveckling) | #1 |
+| mypy | MIT | Typkontroll (utveckling) | #1 |
+| pre-commit | MIT | Kontroller före commit (utveckling) | #1 |
+| detect-secrets | Apache-2.0 (saknas i paketets metadata, se projektets LICENSE) | Hindrar att hemligheter checkas in (utveckling) | #1 |
+
+### Frontend (Node)
+
+| Paket | Licens | Används till | Tillagt i |
+|---|---|---|---|
+| react, react-dom | MIT | Gränssnitt | #1 |
+| vite, @vitejs/plugin-react | MIT | Bygg och utvecklingsserver | #1 |
+| typescript | Apache-2.0 | Typer | #1 |
+| oxlint | MIT | Linting | #1 |
+| prettier | MIT | Kodstil | #1 |
+| vitest, jsdom | MIT | Tester | #1 |
+| @testing-library/react, @testing-library/jest-dom | MIT | Komponenttester | #1 |
