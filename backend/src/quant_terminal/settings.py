@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
 
     @property
+    def budget_db_path(self) -> Path:
+        """SQLite-filen där budgetvakten registrerar anrop mot datakällor."""
+        return self.data_dir / "state" / "budget.sqlite"
+
+    @property
     def database_url(self) -> str:
         """Anslutningssträng till Postgres (innehåller lösenordet, logga aldrig)."""
         password = self.postgres_password.get_secret_value()

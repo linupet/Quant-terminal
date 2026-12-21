@@ -1,0 +1,36 @@
+# Datakällor: tillåtna värdar och gränser. Läses av den säkra HTTP-klienten.
+#
+# per_hour och per_day är källans gratisgränser (eller våra egna försiktiga
+# gränser där källan inte publicerar några). Budgetvakten stoppar hårt vid
+# budget_fraction av gränsen, räknat i rullande fönster på 1 och 24 timmar.
+# Värdarna ska stämma med listan i KOSTNAD.md (kontrolleras i test).
+
+budget_fraction = 0.8
+
+[sources.tiingo]
+description = "Tiingo, dagspriser (gratiskonto utan kort)"
+hosts = ["api.tiingo.com"]
+per_hour = 50
+per_day = 1000
+min_interval_seconds = 0.0
+
+[sources.yahoo]
+description = "Yahoo Finance via yfinance, kontrollkälla. Inga publicerade gränser, så egna försiktiga gränser."
+hosts = ["query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com"]
+per_hour = 200
+per_day = 1000
+min_interval_seconds = 1.0
+
+[sources.sec]
+description = "SEC EDGAR, fundamenta och SIC-koder. SEC tillåter högst 10 anrop per sekund."
+hosts = ["data.sec.gov", "www.sec.gov"]
+per_hour = 3000
+per_day = 20000
+min_interval_seconds = 0.2
+
+[sources.fred]
+description = "FRED, makrodata. Högst 120 anrop per minut."
+hosts = ["api.stlouisfed.org"]
+per_hour = 3000
+per_day = 20000
+min_interval_seconds = 0.6

@@ -8,8 +8,8 @@ Projektet får inte kosta pengar. Varje externt beroende som läggs till listas 
 
 - Ingen betalmetod registreras hos någon tjänst (Tiingo, GitHub eller annan). Utan registrerat kort finns inget att debitera.
 - Allt körs lokalt. Inga molntjänster, inga hanterade databaser och inga betal-API:er.
-- Utgående trafik får bara gå till godkända adresser (se nedan). Det kontrolleras i koden.
-- Varje datakälla har en budgetvakt som stoppar vid 80 % av gratisgränsen.
+- Utgående trafik får bara gå till godkända adresser (se nedan). Det kontrolleras i koden av `SafeHttpClient`, både per källa och i transportlagret.
+- Varje datakälla har en budgetvakt som stoppar vid 80 % av gratisgränsen, räknat i rullande fönster och sparat på disk. Gränserna finns i [`config/sources.toml`](config/sources.toml). Se [docs/datakallor.md](docs/datakallor.md).
 - CI fäller bygget om ett beroende har en licens som inte är godkänd, eller om ett känt betalpaket dyker upp.
 
 ## Datakällor
@@ -22,6 +22,8 @@ Projektet får inte kosta pengar. Varje externt beroende som läggs till listas 
 | FRED | Makrodata (senare) | Gratis nyckel | Generösa | Inga för personligt bruk |
 
 ## Godkända adresser för utgående trafik
+
+Samma lista som i `config/sources.toml`. Ett test säkerställer att de stämmer överens.
 
 - `api.tiingo.com`
 - `query1.finance.yahoo.com`, `query2.finance.yahoo.com`, `fc.yahoo.com`
@@ -74,7 +76,7 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | pydantic | MIT | Datamodeller och validering | #1 |
 | pydantic-settings | MIT | Konfiguration från `.env` | #1 |
 | pytest, pytest-cov | MIT | Tester och täckning (utveckling) | #1 |
-| httpx2 | BSD-3-Clause | Testklient för API:et (utveckling) | #1 |
+| httpx2 | BSD-3-Clause | HTTP-klient mot datakällor (`SafeHttpClient`), och testklient för API:et | #1, #7 |
 | ruff | MIT | Kodstil och linting (utveckling) | #1 |
 | mypy | MIT | Typkontroll (utveckling) | #1 |
 | pre-commit | MIT | Kontroller före commit (utveckling) | #1 |
