@@ -70,6 +70,9 @@ jobs:
       - name: Terminalens startsida serveras
         run: curl -fsS http://127.0.0.1:8080/ | grep -q "<title>Quant Terminal</title>"
 
+      - name: Universumet läses inne i containern
+        run: docker compose exec -T backend qt universe show us_semiconductors | grep -q "33 bolag"
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 
