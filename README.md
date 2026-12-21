@@ -27,6 +27,15 @@ yfinance (kontroll) ─┘                                              │
                                                           Terminalen (React)
 ```
 
+## Dokumentation
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): arbetssätt, branchar, commits, krav på kod och definition of done
+- [Arkitekturbeslut (ADR)](docs/adr/README.md):
+  - [0001 Hybridarkitektur](docs/adr/0001-hybridarkitektur.md)
+  - [0002 Datakällor och kostnad](docs/adr/0002-datakallor-och-kostnad.md)
+  - [0003 Datasjö](docs/adr/0003-datasjo.md)
+- [KOSTNAD.md](KOSTNAD.md): varför allt är gratis, licenser och beroenden
+
 ## Principer
 
 1. **Inget får kosta pengar.** Se [KOSTNAD.md](KOSTNAD.md).
@@ -44,6 +53,11 @@ cd Quant-terminal
 cp .env.example .env      # byt gärna POSTGRES_PASSWORD; .env checkas aldrig in
 make up                   # bygger och startar Postgres, backend och terminalen
 ```
+
+> **Hittar Terminal inte `docker`?** Docker Desktop kan lägga kommandot i `~/.docker/bin`. Lägg till det i sökvägen:
+> ```bash
+> echo 'export PATH="$HOME/.docker/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+> ```
 
 Öppna sedan **http://localhost:8080**. Hälsokontrollen finns på http://localhost:8080/health.
 
