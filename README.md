@@ -1,5 +1,7 @@
 # Quant Terminal
 
+[![CI](https://github.com/linupet/Quant-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/linupet/Quant-terminal/actions/workflows/ci.yml)
+
 En terminal för kvantitativ research och backtesting, med ett gränssnitt inspirerat av Bloomberg. Privat projekt som byggs med samma krav som om det skulle användas i en fond.
 
 > **Status:** Fas 0 – grund. Se [milstolparna](https://github.com/linupet/Quant-terminal/milestones) för planen och [issues](https://github.com/linupet/Quant-terminal/issues) för pågående arbete.
@@ -38,7 +40,7 @@ Kräver [uv](https://docs.astral.sh/uv/), Node 22 och [pnpm](https://pnpm.io/) (
 
 ```bash
 make setup         # installerar allt och aktiverar pre-commit
-make check         # samma kontroller som CI: kodstil, typer, tester, hemligheter
+make check         # samma kontroller som CI: kodstil, typer, tester, bygge, hemligheter
 make dev-backend   # API på http://localhost:8000 (GET /health)
 make dev-frontend  # terminalen på http://localhost:5173
 ```

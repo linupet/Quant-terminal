@@ -24,11 +24,12 @@ backend-check: ## Kodstil, linting, typer och tester för backend
 	cd $(BACKEND) && uv run mypy
 	cd $(BACKEND) && uv run pytest
 
-frontend-check: ## Kodstil, linting, typer och tester för frontend
+frontend-check: ## Kodstil, linting, typer, tester och bygge för frontend
 	cd $(FRONTEND) && pnpm run format:check
 	cd $(FRONTEND) && pnpm run lint
 	cd $(FRONTEND) && pnpm run typecheck
 	cd $(FRONTEND) && pnpm run test
+	cd $(FRONTEND) && pnpm run build
 
 secrets: ## Kontrollera att inga hemligheter finns i repot
 	git ls-files -z | xargs -0 $(UV) run detect-secrets-hook --baseline .secrets.baseline
