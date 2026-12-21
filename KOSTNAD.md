@@ -34,7 +34,9 @@ Projektet får inte kosta pengar. Varje externt beroende som läggs till listas 
 |---|---|---|
 | Docker Desktop | Gratis för personligt bruk | Kräver betald licens i organisationer med fler än 250 anställda eller mer än 10 miljoner dollar i omsättning |
 | GitHub Actions | Gratis för publika repon | Repot är publikt |
-| PostgreSQL | PostgreSQL License | |
+| PostgreSQL (`postgres:17-alpine`) | PostgreSQL License | Image från Docker Hub |
+| `python:3.13-slim`, `node:22-alpine`, `nginx:1.29-alpine` | PSF / MIT / BSD-2-Clause | Officiella images på Docker Hub. Anonym hämtning har en gräns per sex timmar, men det kostar inget. |
+| `ghcr.io/astral-sh/uv` | MIT / Apache-2.0 | Används bara vid bygget av backend-imagen |
 
 ## Licenskontroll
 

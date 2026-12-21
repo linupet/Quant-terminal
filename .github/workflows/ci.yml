@@ -46,3 +46,48 @@ jobs:
 
       - name: make check
         run: make check
+
+  docker:
+    name: docker compose (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Skapa .env från mallen
+        run: cp .env.example .env
+
+      - name: Bygg och starta hela miljön
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Hälsokontroll genom nginx till backend
+        run: |
+          curl -fsS http://127.0.0.1:8080/health | tee /tmp/health.json
+          grep -q '"status":"ok"' /tmp/health.json
+
+      - name: Terminalens startsida serveras
+        run: curl -fsS http://127.0.0.1:8080/ | grep -q "<title>Quant Terminal</title>"
+
+      - name: Backend körs som icke-root
+        run: test "$(docker compose exec -T backend id -u)" = "10001"
+
+      - name: Backend vägrar starta utan lösenord
+        env:
+          POSTGRES_PASSWORD: ""
+        run: |
+          if docker compose run --rm --no-deps -e POSTGRES_PASSWORD backend; then
+            echo "Backend startade trots tomt lösenord"; exit 1
+          fi
+
+      - name: Porten nås bara från den egna datorn
+        run: docker compose port frontend 80 | grep -q "^127.0.0.1:"
+
+      - name: Loggar vid fel
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Städa
+        if: always()
+        run: docker compose down -v

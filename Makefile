@@ -6,7 +6,7 @@ BACKEND := backend
 FRONTEND := frontend
 UV := uv --project $(BACKEND)
 
-.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets licenses
+.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets licenses up down logs ps
 
 help: ## Visa alla kommandon
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-16s\033[0m %s\n", $$1, $$2}'
@@ -50,7 +50,23 @@ fmt: ## Formatera all kod
 	cd $(FRONTEND) && pnpm run format
 
 dev-backend: ## Starta backend lokalt på port 8000
-	cd $(BACKEND) && uv run uvicorn quant_terminal.api.app:app --reload --port 8000
+	cd $(BACKEND) && uv run uvicorn --factory quant_terminal.api.app:create_app --reload --port 8000
 
 dev-frontend: ## Starta frontend lokalt på port 5173
 	cd $(FRONTEND) && pnpm dev
+
+up: ## Starta hela miljön i Docker (Postgres, backend, frontend)
+	@test -f .env || { echo "Saknar .env. Kör: cp .env.example .env"; exit 1; }
+	docker compose up -d --build --wait
+	@echo ""
+	@echo "  Terminalen:  http://localhost:8080"
+	@echo "  API-hälsa:   http://localhost:8080/health"
+
+down: ## Stoppa miljön (data finns kvar)
+	docker compose down
+
+logs: ## Visa loggar från alla tjänster
+	docker compose logs -f --tail=100
+
+ps: ## Visa status för tjänsterna
+	docker compose ps
