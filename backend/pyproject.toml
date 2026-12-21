@@ -5,8 +5,10 @@ description = "Kvantitativ research- och backtestterminal"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "duckdb>=2.0.1",
     "fastapi>=0.168.4",
     "httpx2>=2.18.1",
+    "pyarrow>=27.0.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "uvicorn[standard]>=0.58.0",
@@ -43,8 +45,8 @@ packages = ["quant_terminal"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-# yfinance och pandas saknar typinformation. Gränssnittet kapslas in i data/yahoo.py.
-module = ["yfinance", "yfinance.*", "pandas", "pandas.*"]
+# yfinance, pandas och pyarrow saknar typinformation. Gränssnitten kapslas in i data/.
+module = ["yfinance", "yfinance.*", "pandas", "pandas.*", "pyarrow", "pyarrow.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

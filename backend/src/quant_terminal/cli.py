@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from pydantic import ValidationError
 
 from quant_terminal import __version__
+from quant_terminal.data.lake import DataLake
 from quant_terminal.data.tiingo import TiingoAdapter
 from quant_terminal.data.yahoo import YahooControl
 from quant_terminal.net import BudgetGuard, SafeHttpClient, load_sources
@@ -84,6 +85,26 @@ def _data_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _data_snapshots(_: argparse.Namespace) -> int:
+    """Listar datasjöns ögonblicksbilder och markerar den godkända."""
+    lake = DataLake(get_settings().lake_dir)
+    current = lake.current()
+    snapshots = lake.snapshots()
+    if not snapshots:
+        print("Datasjön är tom. Kör en synk först.")
+        return 0
+    for s in snapshots:
+        mark = "*" if s.id == current else " "
+        print(
+            f"{mark} {s.id}  {s.rows:>8} rader  {len(s.tickers):>3} tickers  "
+            f"{s.first_day} till {s.last_day}  {s.note}"
+        )
+    print(
+        "\n* = senaste godkända (CURRENT)" if current else "\nIngen ögonblicksbild är godkänd än."
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Bygger argumenttolken med alla underkommandon."""
     parser = argparse.ArgumentParser(prog="qt", description="Quant Terminal")
@@ -111,6 +132,9 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("--days", type=int, default=15, help="kalenderdagar bakåt")
     compare.add_argument("--tolerance", type=float, default=0.5, help="tolerans i procent")
     compare.set_defaults(func=_data_compare)
+    dsub.add_parser("snapshots", help="lista datasjöns ögonblicksbilder").set_defaults(
+        func=_data_snapshots
+    )
     return parser
 
 

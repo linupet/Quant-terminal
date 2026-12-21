@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
 
     @property
+    def lake_dir(self) -> Path:
+        """Roten för datasjön (Parquet-filer per källa och dataset)."""
+        return self.data_dir / "lake"
+
+    @property
     def budget_db_path(self) -> Path:
         """SQLite-filen där budgetvakten registrerar anrop mot datakällor."""
         return self.data_dir / "state" / "budget.sqlite"
