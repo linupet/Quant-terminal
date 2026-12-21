@@ -36,22 +36,32 @@ Projektet får inte kosta pengar. Varje externt beroende som läggs till listas 
 | GitHub Actions | Gratis för publika repon | Repot är publikt |
 | PostgreSQL | PostgreSQL License | |
 
-## Godkända licenser för beroenden
+## Licenskontroll
 
-MIT, BSD-2-Clause, BSD-3-Clause, ISC, Apache-2.0, PSF-2.0, LGPL-3.0 (bara som biblioteksberoende), MPL-2.0, PostgreSQL, Python-2.0, 0BSD, Unlicense, CC0-1.0.
+`make licenses` (ingår i `make check` och CI) läser licensen för **alla** beroenden, även indirekta, och jämför dem mot [`config/licenses.toml`](config/licenses.toml). Policyfilen är den som gäller. Listorna nedan är en sammanfattning.
 
-## Svartlistade paket (betalversioner)
+- **Okända licenser nekas.** En licens som inte kan tolkas till en tillåten SPDX-identifierare stoppar bygget tills någon har tagit ställning.
+- **SPDX-uttryck tolkas:** `A OR B` räcker om ett av leden är tillåtet, `A AND B` kräver båda.
+- **Overrides** för paket med bristfällig metadata måste ha en skriftlig motivering, annars läses policyn inte in.
+- **Verifierat** med avsiktliga överträdelser: `pylint` (GPL-2.0) och `astroid` (LGPL-2.1), samt `ag-grid-enterprise` och `ag-charts-enterprise` (Commercial). Alla stoppades.
+
+### Godkända licenser
+
+MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Apache-2.0, PSF-2.0, Python-2.0, MPL-2.0, LGPL-3.0 (bara som biblioteksberoende), PostgreSQL, Unlicense, CC0-1.0, BlueOak-1.0.0.
+
+### Svartlistade paket (betalversioner)
 
 | Paket | Varför | Använd i stället |
 |---|---|---|
-| `ag-grid-enterprise` | Kommersiell licens | `ag-grid-community` |
-| `highcharts` | Kommersiell licens | `lightweight-charts` |
+| `ag-grid-enterprise`, `@ag-grid-enterprise/*` | Kommersiell licens | `ag-grid-community` |
+| `ag-charts-enterprise`, `@ag-charts-enterprise/*` | Kommersiell licens | `lightweight-charts` |
+| `highcharts`, `highcharts-*` | Kommersiell licens | `lightweight-charts` |
 | `vectorbtpro` | Betald prenumeration | Egen vektoriserad motor |
 | TradingView Charting Library | Separat licens | `lightweight-charts` (Apache-2.0, kräver en länk till TradingView) |
 
 ## Beroendelogg
 
-Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av licenskontrollen (issue #3).
+Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make licenses`.
 
 ### Backend (Python)
 
@@ -66,7 +76,8 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av licenskontrol
 | ruff | MIT | Kodstil och linting (utveckling) | #1 |
 | mypy | MIT | Typkontroll (utveckling) | #1 |
 | pre-commit | MIT | Kontroller före commit (utveckling) | #1 |
-| detect-secrets | Apache-2.0 (saknas i paketets metadata, se projektets LICENSE) | Hindrar att hemligheter checkas in (utveckling) | #1 |
+| detect-secrets | Apache-2.0 (saknas i paketets metadata, override i `config/licenses.toml`) | Hindrar att hemligheter checkas in (utveckling) | #1 |
+| pip-licenses | MIT | Läser licenser för licenskontrollen (utveckling) | #3 |
 
 ### Frontend (Node)
 

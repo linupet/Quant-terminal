@@ -6,7 +6,7 @@ BACKEND := backend
 FRONTEND := frontend
 UV := uv --project $(BACKEND)
 
-.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets
+.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets licenses
 
 help: ## Visa alla kommandon
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-16s\033[0m %s\n", $$1, $$2}'
@@ -16,7 +16,7 @@ setup: ## Installera allt för utveckling (backend, frontend, pre-commit)
 	cd $(FRONTEND) && pnpm install --frozen-lockfile
 	$(UV) run pre-commit install
 
-check: backend-check frontend-check secrets ## Kör alla kontroller (samma som CI)
+check: backend-check frontend-check secrets licenses ## Kör alla kontroller (samma som CI)
 
 backend-check: ## Kodstil, linting, typer och tester för backend
 	cd $(BACKEND) && uv run ruff format --check .
@@ -33,6 +33,13 @@ frontend-check: ## Kodstil, linting, typer, tester och bygge för frontend
 
 secrets: ## Kontrollera att inga hemligheter finns i repot
 	git ls-files -z | xargs -0 $(UV) run detect-secrets-hook --baseline .secrets.baseline
+
+licenses: ## Kontrollera licenser för alla beroenden mot config/licenses.toml
+	@mkdir -p .cache
+	cd $(BACKEND) && uv run pip-licenses --from=mixed --format=json --ignore-packages quant-terminal > ../.cache/python-licenses.json
+	cd $(FRONTEND) && pnpm licenses list --json > ../.cache/node-licenses.json
+	$(UV) run python -m quant_terminal.tooling.licenses --policy config/licenses.toml \
+		--python .cache/python-licenses.json --node .cache/node-licenses.json $(if $(V),--verbose,)
 
 test: ## Kör bara testerna
 	cd $(BACKEND) && uv run pytest

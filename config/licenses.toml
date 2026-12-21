@@ -1,0 +1,56 @@
+# Licenspolicy – läses av `make licenses` (ingår i `make check` och CI).
+# Okända licenser nekas. Ändringar här ska motiveras i KOSTNAD.md i samma PR.
+
+[allowed]
+# SPDX-identifierare som får förekomma i beroendeträdet.
+spdx = [
+  "MIT",
+  "MIT-0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "0BSD",
+  "Apache-2.0",
+  "PSF-2.0",
+  "Python-2.0",
+  "Python-2.0.1",
+  "MPL-2.0",
+  "LGPL-3.0-only",
+  "LGPL-3.0-or-later",
+  "PostgreSQL",
+  "Unlicense",
+  "CC0-1.0",
+  "BlueOak-1.0.0",
+]
+
+[aliases]
+# Fritext från paketmetadata (främst PyPI-klassificerare) -> SPDX.
+"MIT License" = "MIT"
+"Apache Software License" = "Apache-2.0"
+"Apache License 2.0" = "Apache-2.0"
+"BSD" = "BSD-3-Clause"
+"BSD License" = "BSD-3-Clause"
+"Python Software Foundation License" = "PSF-2.0"
+"Mozilla Public License 2.0 (MPL 2.0)" = "MPL-2.0"
+"ISC License (ISCL)" = "ISC"
+
+# Paket vars metadata saknar eller anger fel licens. Kräver motivering.
+[[overrides]]
+ecosystem = "python"
+package = "detect-secrets"
+license = "Apache-2.0"
+reason = "Metadata anger UNKNOWN; projektets LICENSE-fil är Apache-2.0 (github.com/Yelp/detect-secrets)."
+
+[denied]
+# Betalversioner och paket med kommersiell licens. Stödjer jokertecken (*).
+python = ["vectorbtpro"]
+node = [
+  "ag-grid-enterprise",
+  "@ag-grid-enterprise/*",
+  "ag-charts-enterprise",
+  "@ag-charts-enterprise/*",
+  "highcharts",
+  "highcharts-*",
+  "charting_library",
+  "@tradingview/charting_library",
+]

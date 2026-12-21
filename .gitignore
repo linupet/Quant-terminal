@@ -9,6 +9,9 @@ data/
 *.duckdb
 *.duckdb.wal
 
+# Cache för verktyg
+.cache/
+
 # Python
 __pycache__/
 *.py[cod]
