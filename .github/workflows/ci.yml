@@ -73,13 +73,25 @@ jobs:
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 
-      - name: Backend vägrar starta utan lösenord
+      - name: Compose vägrar starta utan lösenord
         env:
           POSTGRES_PASSWORD: ""
         run: |
-          if docker compose run --rm --no-deps -e POSTGRES_PASSWORD backend; then
+          if out=$(docker compose config 2>&1); then
+            echo "Compose accepterade tomt lösenord"; exit 1
+          fi
+          echo "$out"
+          echo "$out" | grep -q "Sätt POSTGRES_PASSWORD i .env"
+
+      - name: Backend vägrar själv starta utan lösenord
+        env:
+          POSTGRES_PASSWORD: ""
+        run: |
+          if out=$(timeout 30 docker run --rm --env-file .env -e POSTGRES_PASSWORD quant-terminal-backend 2>&1); then
             echo "Backend startade trots tomt lösenord"; exit 1
           fi
+          echo "$out" | tail -5
+          echo "$out" | grep -q "postgres_password"
 
       - name: Porten nås bara från den egna datorn
         run: docker compose port frontend 80 | grep -q "^127.0.0.1:"
