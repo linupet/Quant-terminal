@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from quant_terminal import __version__
 from quant_terminal.data.lake import DataLake
 from quant_terminal.data.quality import QualityConfig, run_checks
-from quant_terminal.data.sync import read_status, run_sync, schedule_loop
+from quant_terminal.data.sync import evaluate_snapshot, read_status, run_sync, schedule_loop
 from quant_terminal.data.tiingo import TiingoAdapter
 from quant_terminal.data.yahoo import YahooControl
 from quant_terminal.net import BudgetGuard, SafeHttpClient, load_sources
@@ -129,24 +129,55 @@ def _data_quality(args: argparse.Namespace) -> int:
     return 0
 
 
+class _StdoutHandler(logging.Handler):
+    """Skriver till den sys.stdout som gäller vid varje utskrift, inte vid start."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        print(self.format(record), file=sys.stdout, flush=True)
+
+
+def _progress_logging() -> None:
+    """Lägesrader från datalagret till terminalen, så att långa körningar inte ser döda ut."""
+    data_log = logging.getLogger("quant_terminal.data")
+    if not any(isinstance(h, _StdoutHandler) for h in data_log.handlers):
+        handler = _StdoutHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s  %(message)s", "%H:%M:%S"))
+        data_log.addHandler(handler)
+    data_log.setLevel(logging.INFO)
+    data_log.propagate = False
+
+
+INTERRUPTED = 130
+
+
 def _do_sync(universe_name: str, *, full: bool, control: bool) -> int:
+    _progress_logging()
     settings = get_settings()
     sources = load_sources()
     budget = BudgetGuard(settings.budget_db_path)
     lake = DataLake(settings.lake_dir)
-    with SafeHttpClient(sources, budget) as client:
-        result = run_sync(
-            universe=load_universe(universe_name),
-            lake=lake,
-            tiingo=TiingoAdapter(client, settings.tiingo_api_key),
-            sources=sources,
-            budget=budget,
-            report_dir=settings.quality_report_dir,
-            status_path=settings.sync_status_path,
-            quality_config=QualityConfig.load(),
-            yahoo=YahooControl(sources, budget) if control else None,
-            full=full,
+    try:
+        with SafeHttpClient(sources, budget) as client:
+            result = run_sync(
+                universe=load_universe(universe_name),
+                lake=lake,
+                tiingo=TiingoAdapter(client, settings.tiingo_api_key),
+                sources=sources,
+                budget=budget,
+                report_dir=settings.quality_report_dir,
+                status_path=settings.sync_status_path,
+                quality_config=QualityConfig.load(),
+                yahoo=YahooControl(sources, budget) if control else None,
+                full=full,
+            )
+    except KeyboardInterrupt:
+        print(
+            "\nAvbruten. Det som redan hämtats finns kvar i datasjön. Kör `qt data sync` igen "
+            "för att fortsätta: en okontrollerad version kontrolleras och godkänns då utan "
+            "att hämtas om.",
+            file=sys.stderr,
         )
+        return INTERRUPTED
     print(result.format())
     return 0 if result.ok else 1
 
@@ -154,6 +185,43 @@ def _do_sync(universe_name: str, *, full: bool, control: bool) -> int:
 def _data_sync(args: argparse.Namespace) -> int:
     """Hämtar nya dagar, kontrollerar och godkänner en ny version."""
     return _do_sync(args.universe, full=args.full, control=not args.no_control)
+
+
+def _data_evaluate(args: argparse.Namespace) -> int:
+    """Kontrollerar och godkänner en befintlig version utan anrop mot Tiingo."""
+    _progress_logging()
+    settings = get_settings()
+    lake = DataLake(settings.lake_dir)
+    snapshot = lake.info(args.snapshot)
+    current_id = lake.current()
+    if current_id and current_id != snapshot.id and not args.force:
+        current = lake.info(current_id)
+        missing = sorted(set(current.tickers) - set(snapshot.tickers))
+        older = (snapshot.last_day or "") < (current.last_day or "")
+        if missing or older:
+            print(
+                f"Vägrar: {snapshot.id} saknar data som gällande version {current_id} har "
+                f"({'tickers ' + ', '.join(missing) if missing else 'senare dagar'}). "
+                "Använd --force om det är avsiktligt.",
+                file=sys.stderr,
+            )
+            return 1
+    sources = load_sources()
+    budget = BudgetGuard(settings.budget_db_path)
+    report, control_summary = evaluate_snapshot(
+        lake,
+        snapshot,
+        universe=load_universe(args.universe),
+        report_dir=settings.quality_report_dir,
+        quality_config=QualityConfig.load(),
+        yahoo=None if args.no_control else YahooControl(sources, budget),
+    )
+    if control_summary:
+        print(control_summary)
+    print(report.format())
+    approved = lake.current() == snapshot.id
+    print(f"\n{snapshot.id} är {'GODKÄND (CURRENT)' if approved else 'INTE godkänd'}.")
+    return 0 if approved else 1
 
 
 def _data_status(_: argparse.Namespace) -> int:
@@ -287,6 +355,16 @@ def build_parser() -> argparse.ArgumentParser:
     dsub.add_parser("verify", help="kontrollsumma för alla versioner").set_defaults(
         func=_data_verify
     )
+    evaluate = dsub.add_parser(
+        "evaluate", help="kontrollera och godkänn en befintlig version (inga Tiingo-anrop)"
+    )
+    evaluate.add_argument("--snapshot", required=True)
+    evaluate.add_argument("--universe", default="us_semiconductors")
+    evaluate.add_argument(
+        "--no-control", action="store_true", help="hoppa över kontrollen mot Yahoo"
+    )
+    evaluate.add_argument("--force", action="store_true", help="godkänn även om data saknas")
+    evaluate.set_defaults(func=_data_evaluate)
     schedule = dsub.add_parser("schedule", help="kör synken en gång per dygn (långlivad)")
     schedule.add_argument("--universe", default="us_semiconductors")
     schedule.add_argument("--max-checks", type=int, default=None, help=argparse.SUPPRESS)

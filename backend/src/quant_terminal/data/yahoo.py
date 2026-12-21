@@ -247,7 +247,6 @@ class YahooControl:
             message = f"{type(exc).__name__}: {str(exc)[:200]}"
             log.warning("yahoo %s: %s", ticker, message)
             return [], message
-        log.info("yahoo %s: %d dagar", ticker, len(rows))
         return rows, "" if rows else "ingen data från Yahoo"
 
     def check_many(
@@ -259,7 +258,8 @@ class YahooControl:
     ) -> ControlReport:
         """Jämför de senaste `window_days` kalenderdagarna för varje ticker."""
         report = ControlReport(tolerance=tolerance)
-        for ticker, bars in tiingo_by_ticker.items():
+        total = len(tiingo_by_ticker)
+        for i, (ticker, bars) in enumerate(tiingo_by_ticker.items(), start=1):
             if not bars:
                 continue
             end = max(b.day for b in bars)
@@ -270,9 +270,12 @@ class YahooControl:
                 break
             if problem:
                 report.unavailable[ticker] = problem
+                log.info("yahoo  %-6s ej tillgänglig [%d/%d]", ticker, i, total)
                 continue
             report.checked.append(ticker)
-            report.deviations.extend(compare_closes(ticker, bars, rows, tolerance))
+            found = compare_closes(ticker, bars, rows, tolerance)
+            report.deviations.extend(found)
+            log.info("yahoo  %-6s %d avvikelser [%d/%d]", ticker, len(found), i, total)
             period = comparison_period((b.day for b in bars), (r["day"] for r in rows))
             if period is not None:
                 days = {b.day for b in bars} | {r["day"] for r in rows}

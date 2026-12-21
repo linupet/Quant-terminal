@@ -10,8 +10,11 @@ from pydantic import SecretStr
 import quant_terminal.cli as cli_module
 from quant_terminal.cli import main
 from quant_terminal.data.lake import DataLake
+from quant_terminal.data.models import DailyBar
 from quant_terminal.data.quality import QualityConfig
 from quant_terminal.data.sync import (
+    bars_by_ticker,
+    find_resumable,
     read_status,
     run_sync,
     schedule_loop,
@@ -423,3 +426,163 @@ def test_status_json_ar_lasbar_for_terminalen(env: Env) -> None:
     env.sync()
     data = json.loads((env.tmp / "state" / "sync_status.json").read_text(encoding="utf-8"))
     assert {"started_at", "finished_at", "snapshot", "approved", "quality", "failures"} <= set(data)
+
+
+# --- Bugg #32: avbruten synk ska kunna återupptas utan omhämtning ---
+
+
+def interrupt_yahoo_after(env: Env, calls: int) -> None:
+    """Låter Yahoo-kontrollen avbrytas (Ctrl-C) efter ett antal anrop."""
+    original = env.yahoo_history
+    count = {"n": 0}
+
+    def history(ticker: str, start: date, end: date) -> list[YahooRow]:
+        count["n"] += 1
+        if count["n"] > calls:
+            raise KeyboardInterrupt
+        return original(ticker, start, end)
+
+    env.yahoo_history = history  # type: ignore[method-assign]
+
+
+def test_avbrott_under_kontrollen_lamnar_okontrollerad_version(env: Env) -> None:
+    interrupt_yahoo_after(env, 1)
+    with pytest.raises(KeyboardInterrupt):
+        env.sync()
+    assert env.lake.current() is None
+    (pending,) = env.lake.snapshots()
+    assert pending.rows == 30
+    status = read_status(env.tmp / "state" / "sync_status.json")
+    assert status is not None
+    assert "avbruten" in str(status["message"])
+
+
+def test_nasta_synk_aterupptar_utan_att_hamta_om(env: Env) -> None:
+    interrupt_yahoo_after(env, 1)
+    with pytest.raises(KeyboardInterrupt):
+        env.sync()
+    pending = env.lake.snapshots()[0].id
+    env.yahoo_history = Env.yahoo_history.__get__(env)  # type: ignore[method-assign]
+    env.fake.requests.clear()
+
+    result = env.sync()
+    assert result.resumed == pending
+    assert env.lake.current() == pending
+    assert "1900-01-01" not in env.fake.starts().values()  # ingen omhämtning av historiken
+    assert set(env.fake.starts().values()) == {"2026-11-14"}
+
+
+def test_aterupptar_aldre_version_som_innehaller_allt(env: Env) -> None:
+    """Fallet från Macen: komplett okontrollerad version, sedan en godkänd med färre tickers."""
+    interrupt_yahoo_after(env, 1)
+    with pytest.raises(KeyboardInterrupt):
+        env.sync()
+    complete = env.lake.snapshots()[0].id
+
+    # Andra körningen (budgeten slut efter en ticker): ny version från tom bas, godkänd.
+    only_aaa = bars_by_ticker(env.lake.prices(["AAA"], adjusted=False, snapshot=complete))
+    smaller = env.lake.write_snapshot(only_aaa)
+    env.lake.approve(smaller.id)
+    report_dir = env.tmp / "state" / "quality"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    (report_dir / f"{smaller.id}.json").write_text("{}", encoding="utf-8")
+
+    env.yahoo_history = Env.yahoo_history.__get__(env)  # type: ignore[method-assign]
+    env.fake.requests.clear()
+    result = env.sync()
+    assert result.resumed == complete
+    assert env.lake.current() == complete
+    assert set(env.lake.latest_day_by_ticker()) == {"AAA", "BBB", "CCC"}
+    assert "1900-01-01" not in env.fake.starts().values()
+
+
+def _bars(closes: dict[str, list[float]]) -> dict[str, list[DailyBar]]:
+    days = weekdays(date(2026, 11, 2), date(2026, 11, 30))
+    return {
+        t: [DailyBar(d, c, c, c, c, 1000.0) for d, c in zip(days, cs, strict=False)]
+        for t, cs in closes.items()
+    }
+
+
+def test_find_resumable_ersatter_aldrig_med_mindre_data(tmp_path: Path) -> None:
+    lake = DataLake(tmp_path / "lake")
+    reports = tmp_path / "reports"
+    reports.mkdir()
+
+    lacks_ticker = lake.write_snapshot(_bars({"AAA": [1, 2, 3]}))  # okontrollerad, bara AAA
+    current = lake.write_snapshot(_bars({"AAA": [1, 2, 3], "BBB": [4, 5, 6]}))
+    lake.approve(current.id)
+    (reports / f"{current.id}.json").write_text("{}", encoding="utf-8")
+    assert lacks_ticker.created_at < current.created_at
+    assert find_resumable(lake, reports) is None  # saknar BBB
+
+    (reports / f"{lacks_ticker.id}.json").write_text("{}", encoding="utf-8")
+    newer = lake.write_snapshot(_bars({"AAA": [1, 2, 3, 4]}))  # nyare: bygger på current
+    resumable = find_resumable(lake, reports)
+    assert resumable is not None
+    assert resumable.id == newer.id
+
+
+def test_find_resumable_hoppar_over_kontrollerade_och_aldre_dagar(tmp_path: Path) -> None:
+    lake = DataLake(tmp_path / "lake")
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    older_days = lake.write_snapshot(_bars({"AAA": [1, 2], "BBB": [1, 2]}))  # till 3 nov
+    current = lake.write_snapshot(_bars({"AAA": [1, 2, 3], "BBB": [1, 2, 3]}), base=older_days.id)
+    lake.approve(current.id)
+    (reports / f"{current.id}.json").write_text("{}", encoding="utf-8")
+    assert find_resumable(lake, reports) is None  # äldre sista dag ska inte ersätta
+
+    red = lake.write_snapshot(_bars({"AAA": [9]}))
+    (reports / f"{red.id}.json").write_text("{}", encoding="utf-8")  # redan kontrollerad (röd)
+    (reports / f"{older_days.id}.json").write_text("{}", encoding="utf-8")
+    assert find_resumable(lake, reports) is None
+
+
+# --- Kommandoraden: lägesrader, avbrott och evaluate (#32) ---
+
+
+def test_cli_sync_visar_lagesrader(cli_env: Env, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["data", "sync"]) == 0
+    out = capsys.readouterr().out
+    assert "tiingo AAA    ok (10 dagar) [1/3]" in out
+    assert "yahoo  CCC    0 avvikelser [3/3]" in out
+    assert "Kvalitetskontroller för" in out
+
+
+def test_cli_ctrl_c_ger_tydligt_besked(cli_env: Env, capsys: pytest.CaptureFixture[str]) -> None:
+    interrupt_yahoo_after(cli_env, 1)
+    assert main(["data", "sync"]) == 130
+    err = capsys.readouterr().err
+    assert "Det som redan hämtats finns kvar" in err
+    assert len(cli_env.lake.snapshots()) == 1
+
+
+def test_cli_evaluate_godkanner_utan_tiingo(
+    cli_env: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    interrupt_yahoo_after(cli_env, 1)
+    main(["data", "sync"])
+    pending = cli_env.lake.snapshots()[0].id
+    cli_env.yahoo_history = Env.yahoo_history.__get__(cli_env)  # type: ignore[method-assign]
+    cli_env.fake.requests.clear()
+    capsys.readouterr()
+
+    assert main(["data", "evaluate", "--snapshot", pending]) == 0
+    out = capsys.readouterr().out
+    assert f"{pending} är GODKÄND (CURRENT)" in out
+    assert cli_env.fake.requests == []  # inga Tiingo-anrop
+    assert cli_env.lake.current() == pending
+
+
+def test_cli_evaluate_vagrar_ersatta_med_mindre_data(
+    cli_env: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    small = cli_env.lake.write_snapshot(_bars({"AAA": [100.0, 101.0, 102.0]}))
+    main(["data", "sync"])  # återupptar small och godkänner sedan en version med alla tre
+    capsys.readouterr()
+    assert main(["data", "evaluate", "--snapshot", small.id]) == 1
+    assert "Vägrar" in capsys.readouterr().err
+    # Med --force godkänns den (gult: BBB och CCC saknas helt).
+    assert main(["data", "evaluate", "--snapshot", small.id, "--force", "--no-control"]) == 0
+    assert cli_env.lake.current() == small.id
