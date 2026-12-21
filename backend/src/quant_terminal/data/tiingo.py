@@ -144,7 +144,8 @@ class TiingoAdapter:
         """
         summary = FetchSummary()
         start_by_ticker = start_by_ticker or {}
-        for ticker in tickers:
+        tickers = list(tickers)
+        for i, ticker in enumerate(tickers, start=1):
             try:
                 result = self.fetch_daily(ticker, start_by_ticker.get(ticker), end)
             except BudgetExceededError as exc:
@@ -154,7 +155,14 @@ class TiingoAdapter:
             except RetriesExhaustedError as exc:
                 result = FetchResult(ticker, FetchStatus.INVALID, message=str(exc))
             summary.results.append(result)
-            log.info("tiingo %s: %s (%d dagar)", ticker, result.status, len(result.bars))
+            log.info(
+                "tiingo %-6s %s (%d dagar) [%d/%d]",
+                ticker,
+                result.status,
+                len(result.bars),
+                i,
+                len(tickers),
+            )
         return summary
 
 

@@ -24,10 +24,11 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from quant_terminal.data.lake import DataLake
+from quant_terminal.data.lake import DataLake, SnapshotInfo
 from quant_terminal.data.models import DailyBar
 from quant_terminal.data.quality import (
     QualityConfig,
+    QualityReport,
     SessionsFn,
     Status,
     evaluate_and_approve,
@@ -52,6 +53,7 @@ class SyncResult:
     universe: str = ""
     mode: str = "inkrementell"
     snapshot: str | None = None
+    resumed: str | None = None
     approved: bool = False
     current: str | None = None
     quality: str = ""
@@ -76,6 +78,8 @@ class SyncResult:
             f"  Hämtade: {self.tickers_ok}/{self.tickers_requested} tickers, "
             f"{self.new_rows} nya rader",
         ]
+        if self.resumed:
+            lines.append(f"  Återupptog okontrollerad version: {self.resumed}")
         if self.snapshot:
             state = "godkänd" if self.approved else "INTE godkänd"
             lines.append(f"  Ny version: {self.snapshot} ({state}, kvalitet {self.quality})")
@@ -160,6 +164,11 @@ def run_sync(
             full=full,
             sessions=sessions,
         )
+    except BaseException as exc:
+        result.message = (
+            "avbruten av användaren" if isinstance(exc, KeyboardInterrupt) else f"avbruten: {exc!r}"
+        )
+        raise
     finally:
         result.current = lake.current()
         result.finished_at = now().isoformat(timespec="seconds")
@@ -174,6 +183,77 @@ def run_sync(
     return result
 
 
+def find_resumable(lake: DataLake, report_dir: Path) -> SnapshotInfo | None:
+    """En okontrollerad version som kan återupptas efter ett avbrott, eller None.
+
+    Okontrollerad betyder att ingen kvalitetsrapport finns (röda versioner har en rapport
+    och återupptas aldrig). Versionen får bara ersätta CURRENT om den är nyare, eller
+    innehåller alla tickers i CURRENT och minst lika sena dagar (#32).
+    """
+    current_id = lake.current()
+    current = lake.info(current_id) if current_id else None
+    for snap in reversed(lake.snapshots()):
+        if snap.id == current_id or (report_dir / f"{snap.id}.json").exists():
+            continue
+        if current is None or datetime.fromisoformat(snap.created_at) > datetime.fromisoformat(
+            current.created_at
+        ):
+            return snap
+        if set(snap.tickers) >= set(current.tickers) and (snap.last_day or "") >= (
+            current.last_day or ""
+        ):
+            return snap
+    return None
+
+
+def evaluate_snapshot(
+    lake: DataLake,
+    snapshot: SnapshotInfo,
+    *,
+    universe: Universe,
+    report_dir: Path,
+    quality_config: QualityConfig | None,
+    yahoo: YahooControl | None,
+    sessions: SessionsFn = nyse_sessions,
+) -> tuple[QualityReport, str]:
+    """Kontrollerar en version mot Yahoo och kvalitetsreglerna, och godkänner om den inte är röd.
+
+    Kräver inga anrop mot Tiingo. Returnerar (kvalitetsrapport, sammanfattning av Yahoo-kontrollen).
+    """
+    control = None
+    control_summary = ""
+    if yahoo is not None:
+        log.info(
+            "Kontroll mot Yahoo för %d tickers (minst 1 s mellan anrop)...", len(snapshot.tickers)
+        )
+        recent = lake.prices(
+            start=date.fromisoformat(snapshot.last_day or "1900-01-01")
+            - timedelta(days=CONTROL_WINDOW_DAYS + 10),
+            adjusted=False,
+            snapshot=snapshot.id,
+        )
+        control = yahoo.check_many(bars_by_ticker(recent), window_days=CONTROL_WINDOW_DAYS)
+        control_summary = control.format().splitlines()[0]
+    log.info("Kvalitetskontroller för %s...", snapshot.id)
+    report = evaluate_and_approve(
+        lake,
+        snapshot.id,
+        report_dir,
+        universe_tickers=universe.all_tickers,
+        control=control,
+        config=quality_config,
+        sessions=sessions,
+    )
+    return report, control_summary
+
+
+def _apply_report(result: SyncResult, report: QualityReport, control_summary: str) -> None:
+    result.quality = report.status.value
+    result.quality_summary = report.format()
+    result.control_summary = control_summary
+    result.approved = report.status is not Status.RED
+
+
 def _sync(
     result: SyncResult,
     *,
@@ -186,50 +266,67 @@ def _sync(
     full: bool,
     sessions: SessionsFn,
 ) -> None:
+    # 1. Återuppta en avbruten synk: kontrollera det som redan är hämtat i stället för att
+    #    hämta om det (#32).
+    pending = None if full else find_resumable(lake, report_dir)
+    if pending is not None:
+        log.info(
+            "Återupptar okontrollerad version %s (%d rader, %d tickers) utan nya Tiingo-anrop.",
+            pending.id,
+            pending.rows,
+            len(pending.tickers),
+        )
+        result.resumed = pending.id
+        report, summary = evaluate_snapshot(
+            lake,
+            pending,
+            universe=universe,
+            report_dir=report_dir,
+            quality_config=quality_config,
+            yahoo=yahoo,
+            sessions=sessions,
+        )
+        _apply_report(result, report, summary)
+
+    # 2. Hämta nya dagar från Tiingo.
     latest: Mapping[str, date] = {} if full else lake.latest_day_by_ticker()
     start_by_ticker = {t: d + timedelta(days=1) for t, d in latest.items()}
-
-    summary = tiingo.fetch_many(universe.all_tickers, start_by_ticker)
-    result.stopped_reason = summary.stopped_reason
-    result.failures = {r.ticker: f"{r.status}: {r.message}" for r in summary.failed}
-    result.tickers_ok = sum(1 for r in summary.results if r.ok)
-    new_bars = {r.ticker: list(r.bars) for r in summary.results if r.bars}
+    log.info("Hämtar från Tiingo: %d tickers (%s).", len(universe.all_tickers), result.mode)
+    summary_fetch = tiingo.fetch_many(universe.all_tickers, start_by_ticker)
+    result.stopped_reason = summary_fetch.stopped_reason
+    result.failures = {r.ticker: f"{r.status}: {r.message}" for r in summary_fetch.failed}
+    result.tickers_ok = sum(1 for r in summary_fetch.results if r.ok)
+    new_bars = {r.ticker: list(r.bars) for r in summary_fetch.results if r.bars}
     result.new_rows = sum(len(b) for b in new_bars.values())
 
-    if not new_bars and lake.current() is not None:
-        result.message = "inga nya dagar, gällande version oförändrad"
-        return
     if not new_bars:
-        result.message = "ingen data hämtades, datasjön är fortfarande tom"
-        result.quality = Status.RED.value
+        if pending is not None:
+            result.message = (
+                "återupptagen version godkänd, inga nya dagar"
+                if result.approved
+                else "återupptagen version INTE godkänd (röda kvalitetsfynd)"
+            )
+        elif lake.current() is not None:
+            result.message = "inga nya dagar, gällande version oförändrad"
+        else:
+            result.message = "ingen data hämtades, datasjön är fortfarande tom"
+            result.quality = Status.RED.value
         return
 
+    # 3. Ny version, kontroll och godkännande.
     info = lake.write_snapshot(new_bars, note=f"synk {result.mode}: {result.new_rows} nya rader")
     result.snapshot = info.id
-
-    control = None
-    if yahoo is not None:
-        recent = lake.prices(
-            start=datetime.fromisoformat(info.last_day or "1900-01-01").date()
-            - timedelta(days=CONTROL_WINDOW_DAYS + 10),
-            adjusted=False,
-            snapshot=info.id,
-        )
-        control = yahoo.check_many(bars_by_ticker(recent), window_days=CONTROL_WINDOW_DAYS)
-        result.control_summary = control.format().splitlines()[0]
-
-    report = evaluate_and_approve(
+    log.info("Skrev version %s (%d rader). Kontrollerar...", info.id, info.rows)
+    report, summary = evaluate_snapshot(
         lake,
-        info.id,
-        report_dir,
-        universe_tickers=universe.all_tickers,
-        control=control,
-        config=quality_config,
+        info,
+        universe=universe,
+        report_dir=report_dir,
+        quality_config=quality_config,
+        yahoo=yahoo,
         sessions=sessions,
     )
-    result.quality = report.status.value
-    result.quality_summary = report.format()
-    result.approved = report.status is not Status.RED
+    _apply_report(result, report, summary)
     result.message = (
         "ny version godkänd" if result.approved else "ny version INTE godkänd (röda kvalitetsfynd)"
     )

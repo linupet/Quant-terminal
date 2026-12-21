@@ -128,13 +128,13 @@ class DataLake:
         return self.dir / f"snapshot={snapshot_id}"
 
     def snapshots(self) -> list[SnapshotInfo]:
-        """Alla kompletta ögonblicksbilder, äldst först."""
+        """Alla kompletta ögonblicksbilder, äldst först (efter skapandetid, inte id)."""
         infos = []
-        for path in sorted(self.dir.glob("snapshot=*")):
+        for path in self.dir.glob("snapshot=*"):
             manifest = path / MANIFEST_FILE
             if manifest.is_file():
                 infos.append(SnapshotInfo(**json.loads(manifest.read_text(encoding="utf-8"))))
-        return infos
+        return sorted(infos, key=lambda i: (datetime.fromisoformat(i.created_at), i.id))
 
     def info(self, snapshot_id: str) -> SnapshotInfo:
         """Metadata för en ögonblicksbild."""
@@ -214,7 +214,7 @@ class DataLake:
                 days = combined.column("day")
                 info = SnapshotInfo(
                     id=snapshot_id,
-                    created_at=datetime.now(UTC).isoformat(timespec="seconds"),
+                    created_at=datetime.now(UTC).isoformat(timespec="microseconds"),
                     parent=base,
                     rows=combined.num_rows,
                     tickers=tuple(sorted(set(combined.column("ticker").to_pylist()))),

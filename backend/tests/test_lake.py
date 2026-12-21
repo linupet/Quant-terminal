@@ -287,3 +287,8 @@ def test_lasning_ger_exakt_schemats_kolumner(lake: DataLake, approved: str) -> N
     """Katalognamnet snapshot=<id> får inte bli en extra kolumn (Hive-partitionering)."""
     raw = lake.prices(adjusted=False)
     assert list(raw.columns) == [f.name for f in lake_module.SCHEMA]
+
+
+def test_versioner_ordnas_efter_skapandetid_aven_inom_samma_sekund(lake: DataLake) -> None:
+    ids = [lake.write_snapshot({"TEST": [bar(date(2026, 11, d), 1.0)]}).id for d in (2, 3, 4, 5)]
+    assert [s.id for s in lake.snapshots()] == ids

@@ -53,6 +53,23 @@ Så går en synk till:
 5. **Kvalitetskontrollerna** avgör om versionen godkänns. Är utfallet rött pekar `CURRENT` kvar på föregående version.
 6. **Statusfilen** `data/state/sync_status.json` sparas, även om synken kraschar.
 
+### Avbruten synk och evaluate
+
+Synken skriver en lägesrad per ticker och fas, till exempel `tiingo NVDA   ok (6800 dagar) [1/37]` och `yahoo  ADI    0 avvikelser [1/37]`.
+
+Om en synk avbryts, med Ctrl-C eller en krasch, efter att datan har skrivits men innan den kontrollerats, finns versionen kvar som **okontrollerad**. Nästa `qt data sync` **återupptar** den: den kontrolleras och godkänns först, utan att hämtas om, och sedan hämtas bara nya dagar.
+
+En okontrollerad version återupptas bara om den är nyare än `CURRENT`, eller innehåller alla tickers i `CURRENT` och minst lika sena dagar. Mindre data kan aldrig ersätta mer. Versioner som redan har en kvalitetsrapport, alltså även röda, återupptas aldrig.
+
+En befintlig version kan också kontrolleras och godkännas uttryckligen, **utan Tiingo-anrop**:
+
+```bash
+docker compose exec backend qt data evaluate --snapshot <id>               # med kontroll mot Yahoo
+docker compose exec backend qt data evaluate --snapshot <id> --no-control  # utan Yahoo
+```
+
+`evaluate` vägrar om versionen saknar tickers eller dagar som `CURRENT` har, om inte `--force` anges.
+
 ### Schemalagd synk
 
 Tjänsten `sync` i Docker Compose kör synken en gång per dygn efter `SYNC_AT` (standard 03:00) i tidszonen `SYNC_TZ` (standard Europe/Stockholm). Då har både amerikansk stängning och Tiingos uppdatering hunnit komma in.
