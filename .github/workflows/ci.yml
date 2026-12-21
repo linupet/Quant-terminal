@@ -105,6 +105,18 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/api/data/prices?tickers=NVDA')" = "404"
           curl -fsS http://127.0.0.1:8080/api/docs | grep -q "swagger"
 
+      - name: nginx når backend efter att backend skapats om (#35)
+        run: |
+          docker compose up -d --force-recreate --no-deps --wait backend
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          echo "HTTP $code"
+          test "$code" = "200"
+          curl -fsS http://127.0.0.1:8080/api/data/status >/dev/null
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 
