@@ -34,6 +34,34 @@ Råpriser och händelser lagras som de rapporterats. Justerade priser räknas fr
 - Justeringen gäller relativt ögonblicksbildens sista dag, precis som källornas egna justerade kurser. Händelser efter det `end` du läser till påverkar alltså resultatet.
 - Facit i testerna: 402 × (1 − 0,5/402) / 4 = 100,375. Det stämmer både med handräkningen och med `adjClose` i den syntetiska fixturen.
 
+## Synk
+
+```bash
+docker compose exec backend qt data sync            # nya dagar sedan senaste godkända version
+docker compose exec backend qt data sync --full     # hela historiken igen (rättar retroaktiva ändringar)
+docker compose exec backend qt data sync --no-control   # utan kontroll mot Yahoo
+docker compose exec backend qt data status          # senaste synk, gällande version och budget
+docker compose exec backend qt data verify          # kontrollsumma för alla versioner
+```
+
+Så går en synk till:
+
+1. **Startdatum per ticker** blir dagen efter senast godkända dag. En ticker som aldrig hämtats får hela historiken.
+2. **Hämtning från Tiingo**, ett anrop per ticker (37 för halvledaruniversumet, budget 40 per timme). Fel för en ticker stoppar inte de övriga. Tar budgeten slut hämtas resten vid nästa synk.
+3. **En ny ögonblicksbild** skrivs om något nytt har kommit in. Annars händer ingenting.
+4. **Kontroll mot Yahoo** för de senaste cirka 30 handelsdagarna. Fel hos Yahoo stoppar aldrig synken.
+5. **Kvalitetskontrollerna** avgör om versionen godkänns. Är utfallet rött pekar `CURRENT` kvar på föregående version.
+6. **Statusfilen** `data/state/sync_status.json` sparas, även om synken kraschar.
+
+### Schemalagd synk
+
+Tjänsten `sync` i Docker Compose kör synken en gång per dygn efter `SYNC_AT` (standard 03:00) i tidszonen `SYNC_TZ` (standard Europe/Stockholm). Då har både amerikansk stängning och Tiingos uppdatering hunnit komma in.
+
+- **Den första synken körs aldrig automatiskt.** Kör `qt data sync` manuellt en gång, så att du ser vad som händer.
+- **Om datorn har sovit** över tiden körs synken när den vaknar.
+- **Ett misslyckat försök görs om nästa dygn**, inte direkt, så att ett fel inte bränner budget.
+- Loggar: `docker compose logs -f sync`.
+
 ## Kvalitetskontroller
 
 En ny version godkänns bara om kvalitetskontrollerna inte ger några röda fynd. Trösklar och kvitteringar finns i [`config/quality.toml`](../config/quality.toml).
