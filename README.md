@@ -34,15 +34,37 @@ yfinance (kontroll) ─┘                                              │
 3. **Data ändras aldrig i efterhand.** Varje synk blir en ny version.
 4. **Inga hemligheter i repot.** API-nycklar ligger i `.env`, som git ignorerar.
 
-## Kom igång (utveckling)
+## Kom igång på Mac
 
-Kräver [uv](https://docs.astral.sh/uv/), Node 22 och [pnpm](https://pnpm.io/) (`corepack enable`). Docker Compose läggs till i issue #4.
+**Det du behöver:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (gratis för personligt bruk) och git.
+
+```bash
+git clone https://github.com/linupet/Quant-terminal.git
+cd Quant-terminal
+cp .env.example .env      # byt gärna POSTGRES_PASSWORD; .env checkas aldrig in
+make up                   # bygger och startar Postgres, backend och terminalen
+```
+
+Öppna sedan **http://localhost:8080**. Hälsokontrollen finns på http://localhost:8080/health.
+
+| Kommando | Gör |
+|---|---|
+| `make up` | Bygger och startar allt, väntar tills alla tjänster är friska |
+| `make ps` | Visar status |
+| `make logs` | Följer loggarna |
+| `make down` | Stoppar allt. Databasen och datasjön finns kvar i Docker-volymer |
+
+Allt binds till `127.0.0.1`, så ingenting nås från andra datorer på nätverket.
+
+## Utveckling utan Docker
+
+Kräver [uv](https://docs.astral.sh/uv/), Node 22 och [pnpm](https://pnpm.io/) (`corepack enable`).
 
 ```bash
 make setup         # installerar allt och aktiverar pre-commit
 make check         # samma kontroller som CI: kodstil, typer, tester, bygge, hemligheter, licenser
 make licenses V=1  # licensrapport för alla beroenden
-make dev-backend   # API på http://localhost:8000 (GET /health)
+make dev-backend   # API på http://localhost:8000 (läser .env i roten)
 make dev-frontend  # terminalen på http://localhost:5173
 ```
 

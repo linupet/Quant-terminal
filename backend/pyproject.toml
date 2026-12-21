@@ -38,6 +38,7 @@ python_version = "3.13"
 strict = true
 mypy_path = "src"
 packages = ["quant_terminal"]
+plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,47 @@
+# Lokal miljö: `make up` (eller `docker compose up -d --build --wait`).
+# Allt binds till 127.0.0.1 – inget nås från andra datorer på nätverket.
+name: quant-terminal
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Sätt POSTGRES_USER i .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Sätt POSTGRES_PASSWORD i .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Sätt POSTGRES_DB i .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      POSTGRES_HOST: postgres
+      DATA_DIR: /app/data
+    volumes:
+      - datalake:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  datalake:
