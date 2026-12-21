@@ -3,8 +3,9 @@
 .env.*
 !.env.example
 
-# Lokal data (datasjön versioneras inte i git)
-data/
+# Lokal data (datasjön versioneras inte i git). Bara dessa kataloger, inte kodpaket som heter data.
+/data/
+/backend/data/
 *.parquet
 *.duckdb
 *.duckdb.wal
