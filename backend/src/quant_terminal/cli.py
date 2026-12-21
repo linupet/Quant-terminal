@@ -78,7 +78,9 @@ def _data_compare(args: argparse.Namespace) -> int:
     )
     print(report.format())
     if report.checked and not report.deviations:
-        print(f"  {args.ticker}: alla {len(result.bars)} dagar stämmer mellan Tiingo och Yahoo.")
+        print(
+            f"  {args.ticker}: alla {report.compared_days} dagar stämmer mellan Tiingo och Yahoo."
+        )
     return 0
 
 
