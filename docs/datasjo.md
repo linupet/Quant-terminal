@@ -34,6 +34,32 @@ Råpriser och händelser lagras som de rapporterats. Justerade priser räknas fr
 - Justeringen gäller relativt ögonblicksbildens sista dag, precis som källornas egna justerade kurser. Händelser efter det `end` du läser till påverkar alltså resultatet.
 - Facit i testerna: 402 × (1 − 0,5/402) / 4 = 100,375. Det stämmer både med handräkningen och med `adjClose` i den syntetiska fixturen.
 
+## Kvalitetskontroller
+
+En ny version godkänns bara om kvalitetskontrollerna inte ger några röda fynd. Trösklar och kvitteringar finns i [`config/quality.toml`](../config/quality.toml).
+
+| Kontroll | Nivå | Vad den fångar |
+|---|---|---|
+| Ogiltigt pris | röd | Öppnings- eller stängningskurs ≤ 0 |
+| Möjlig split saknas | röd | Råpriset hoppar med en vanlig splitkvot (2, 3, 4, 5, 8, 10, 20 eller omvänt) utan splitfaktor i datan. Det skulle förstöra justeringen. |
+| Saknade handelsdagar | gul | Dagar i NYSE-kalendern (helgdagar borträknade) mellan tickerns första och sista dag, från `gap_check_from` (standard år 2000) |
+| Extrem dagsavkastning | gul | Justerad dagsavkastning över `max_daily_return` (standard 40 %) |
+| Inkonsekvent OHLC | gul | Low och high omsluter inte open och close |
+| Slutar före övriga | gul | Tickern har ingen data till den senaste dagen, till exempel för att den är avnoterad |
+| Ticker saknas helt | gul | Tickern finns i universumet men har ingen data |
+| Avvikelse mot kontrollkälla | gul | Tiingo och Yahoo skiljer mer än toleransen |
+
+**Röd** betyder att versionen inte godkänns, och `CURRENT` pekar kvar på föregående version. **Gul** betyder att versionen godkänns men flaggas. Fynd som gäller många dagar sammanfattas med antal och upp till fem exempel.
+
+**Kvittering:** en känd och verklig händelse, till exempel ett äkta kursras på 50 % som liknar en split, kan kvitteras i `config/quality.toml` med ticker, datum, kontroll och en motivering på minst tio tecken. Den flaggas då inte längre.
+
+Rapporten sparas som JSON i `data/state/quality/<snapshot>.json`. Visa den för en version med:
+
+```bash
+docker compose exec backend qt data quality                      # senaste godkända
+docker compose exec backend qt data quality --snapshot <id>
+```
+
 ## Läsa data i Python
 
 ```python

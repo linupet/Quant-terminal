@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "duckdb>=2.0.1",
+    "exchange-calendars>=4.13.4",
     "fastapi>=0.168.4",
     "httpx2>=2.18.1",
     "pyarrow>=27.0.0",
@@ -45,8 +46,8 @@ packages = ["quant_terminal"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-# yfinance, pandas och pyarrow saknar typinformation. Gränssnitten kapslas in i data/.
-module = ["yfinance", "yfinance.*", "pandas", "pandas.*", "pyarrow", "pyarrow.*"]
+# yfinance, pandas, pyarrow och exchange_calendars saknar typinformation. Gränssnitten kapslas in i data/.
+module = ["yfinance", "yfinance.*", "pandas", "pandas.*", "pyarrow", "pyarrow.*", "exchange_calendars", "exchange_calendars.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

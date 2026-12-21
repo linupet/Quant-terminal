@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from quant_terminal import __version__
 from quant_terminal.data.lake import DataLake
+from quant_terminal.data.quality import QualityConfig, run_checks
 from quant_terminal.data.tiingo import TiingoAdapter
 from quant_terminal.data.yahoo import YahooControl
 from quant_terminal.net import BudgetGuard, SafeHttpClient, load_sources
@@ -105,6 +106,25 @@ def _data_snapshots(_: argparse.Namespace) -> int:
     return 0
 
 
+def _data_quality(args: argparse.Namespace) -> int:
+    """Kör kvalitetskontrollerna på en version (standard: senaste godkända) utan att godkänna."""
+    settings = get_settings()
+    lake = DataLake(settings.lake_dir)
+    snapshot_id = args.snapshot or lake.current()
+    if snapshot_id is None:
+        print("Datasjön har ingen godkänd version. Ange --snapshot eller kör en synk först.")
+        return 1
+    universe = load_universe(args.universe)
+    report = run_checks(
+        snapshot_id,
+        lake.prices(snapshot=snapshot_id),
+        universe_tickers=universe.all_tickers,
+        config=QualityConfig.load(),
+    )
+    print(report.format())
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Bygger argumenttolken med alla underkommandon."""
     parser = argparse.ArgumentParser(prog="qt", description="Quant Terminal")
@@ -135,6 +155,10 @@ def build_parser() -> argparse.ArgumentParser:
     dsub.add_parser("snapshots", help="lista datasjöns ögonblicksbilder").set_defaults(
         func=_data_snapshots
     )
+    quality = dsub.add_parser("quality", help="kvalitetsrapport för en version (godkänner inte)")
+    quality.add_argument("--snapshot", help="id, standard är senaste godkända")
+    quality.add_argument("--universe", default="us_semiconductors")
+    quality.set_defaults(func=_data_quality)
     return parser
 
 

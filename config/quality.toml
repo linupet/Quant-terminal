@@ -1,0 +1,25 @@
+# Kvalitetskontroller för datasjön. Läses av quant_terminal.data.quality.
+#
+# Nivåer: röd stoppar godkännandet av en ny version, gul godkänns men flaggas.
+
+# Daglig avkastning (på justerade priser) över denna gräns flaggas som gul.
+max_daily_return = 0.40
+
+# En kursändring mellan två dagar som ligger inom denna relativa marginal från en
+# vanlig splitkvot (2, 3, 4, 5, 8, 10, 20 eller omvänt), utan splitfaktor i datan,
+# flaggas som röd: troligen en split som saknas och som skulle förstöra justeringen.
+split_ratio_tolerance = 0.03
+
+# Saknade handelsdagar kontrolleras mot NYSE-kalendern från detta datum. Äldre data
+# hos gratiskällor har ofta luckor som inte påverkar dagens backtester.
+gap_check_from = 2000-01-01
+
+# Tolerans för avvikelse mot kontrollkällan (Yahoo), relativt.
+control_tolerance = 0.005
+
+# Kvitterade händelser: kända och verkliga, så att de inte stoppar eller flaggas.
+# [[acknowledged]]
+# ticker = "XYZ"
+# day = 2020-03-16
+# check = "möjlig split saknas"
+# reason = "Verkligt kursras på 50 %, kontrollerat mot pressmeddelande."
