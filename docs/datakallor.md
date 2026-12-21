@@ -29,6 +29,27 @@ Värdlistan ska stämma med KOSTNAD.md, och ett test kontrollerar det.
 
 Gratisnivån är 50 anrop per timme och 1 000 per dygn. Vi tillåter oss **40 per timme och 800 per dygn**. Hela historiken för en ticker är ett anrop, så halvledaruniversumet (37 tickers) ryms inom en timmes budget.
 
+## Tiingo-adaptern
+
+`quant_terminal.data.tiingo.TiingoAdapter` hämtar dagspriser, en förfrågan per ticker.
+
+- **Nyckeln** skickas som `Authorization: Token <nyckel>`, aldrig i URL:en, och läses från `TIINGO_API_KEY` i `.env`.
+- **Råpriser** (open, high, low, close, volume), `divCash` och `splitFactor` sparas. Tiingos `adjClose` sparas bara för att kontrollera vår egen justering (ADR-0003).
+- **Inkrementellt:** `start` sätts till dagen efter senast sparade dag. Utan `start` hämtas hela historiken.
+- **Felhantering:**
+  - en okänd eller avnoterad ticker ger `hittades inte`, och ett trasigt svar ger `ogiltigt svar`. Övriga tickers hämtas ändå.
+  - en felaktig nyckel (401/403) stoppar direkt, så att budgeten inte bränns på resten
+  - om budgeten tar slut avbryts hämtningen, och resten tas vid nästa körning
+
+### Kontrollera din nyckel
+
+Ett enda anrop som visar de senaste dagarna för SPY och hur mycket av budgeten som är förbrukad:
+
+```bash
+docker compose exec backend qt data check-tiingo
+docker compose exec backend qt data check-tiingo --ticker NVDA
+```
+
 ## Lägga till en källa
 
 1. Lägg till `[sources.<namn>]` i `config/sources.toml`.

@@ -73,6 +73,14 @@ jobs:
       - name: Universumet läses inne i containern
         run: docker compose exec -T backend qt universe show us_semiconductors | grep -q "33 bolag"
 
+      - name: Tiingo-kontrollen ger begripligt fel utan nyckel
+        run: |
+          if out=$(docker compose exec -T backend qt data check-tiingo 2>&1); then
+            echo "Kontrollen lyckades utan nyckel"; exit 1
+          fi
+          echo "$out"
+          echo "$out" | grep -q "TIINGO_API_KEY saknas"
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 
