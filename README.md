@@ -34,6 +34,7 @@ yfinance (kontroll) ─┘                                              │
   - [0001 Hybridarkitektur](docs/adr/0001-hybridarkitektur.md)
   - [0002 Datakällor och kostnad](docs/adr/0002-datakallor-och-kostnad.md)
   - [0003 Datasjö](docs/adr/0003-datasjo.md)
+  - [0004 Backtestkonventioner](docs/adr/0004-backtestkonventioner.md)
 - [Universum](docs/universum.md): hur instrumentlistor definieras och läggs till
 - [Datakällor](docs/datakallor.md): allowlist, budgetvakt och omförsök för all nätverkstrafik
 - [Datasjön](docs/datasjo.md): versionerade ögonblicksbilder, justering och läsning
