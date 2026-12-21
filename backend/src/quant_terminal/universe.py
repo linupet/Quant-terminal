@@ -22,7 +22,7 @@ from pydantic import (
     model_validator,
 )
 
-UNIVERSE_SUBDIR = Path("config") / "universes"
+from quant_terminal.config_paths import ConfigNotFoundError, find_config_dir
 
 _TICKER = re.compile(r"^[A-Z][A-Z0-9]{0,5}([.-][A-Z0-9]{1,2})?$")
 _NAME = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
@@ -121,13 +121,10 @@ class UniverseError(Exception):
 
 def find_universe_dir(start: Path | None = None) -> Path:
     """Letar uppåt från `start` (standard: arbetskatalogen) efter `config/universes`."""
-    here = (start or Path.cwd()).resolve()
-    for directory in (here, *here.parents):
-        candidate = directory / UNIVERSE_SUBDIR
-        if candidate.is_dir():
-            return candidate
-    msg = f"hittar ingen katalog {UNIVERSE_SUBDIR} från {here} eller uppåt"
-    raise UniverseError(msg)
+    try:
+        return find_config_dir(start, subdir="universes")
+    except ConfigNotFoundError as exc:
+        raise UniverseError(str(exc)) from exc
 
 
 def list_universes(directory: Path | None = None) -> list[str]:
