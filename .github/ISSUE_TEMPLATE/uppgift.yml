@@ -1,0 +1,37 @@
+name: Uppgift
+description: En avgränsad uppgift med acceptanskriterier
+body:
+  - type: textarea
+    id: syfte
+    attributes:
+      label: Syfte
+      description: Vad ska uppnås och varför?
+    validations:
+      required: true
+  - type: textarea
+    id: innehall
+    attributes:
+      label: Innehåll
+      description: Vad som ska byggas, i punktform.
+      placeholder: "- ..."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptans
+    attributes:
+      label: Acceptanskriterier
+      description: Mätbara kriterier. Varje kriterium ska kunna verifieras i PR:en.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: klart
+    attributes:
+      label: Klart när (gäller alla issues)
+      value: |
+        - [ ] Koden ligger i en egen branch med en pull request som stänger issuen
+        - [ ] `make check` passerar lokalt och i CI
+        - [ ] Licenskontrollen passerar och nya beroenden står i KOSTNAD.md
+        - [ ] Inga hemligheter eller nätverksanrop i tester

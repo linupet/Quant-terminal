@@ -1,0 +1,31 @@
+name: Bugg
+description: Något fungerar inte som det ska
+labels: ["typ: bugg"]
+body:
+  - type: textarea
+    id: vad
+    attributes:
+      label: Vad hände?
+      description: Beskriv felet. Klistra in felmeddelanden, men aldrig innehållet i .env eller API-nycklar.
+    validations:
+      required: true
+  - type: textarea
+    id: forvantat
+    attributes:
+      label: Vad borde ha hänt?
+    validations:
+      required: true
+  - type: textarea
+    id: steg
+    attributes:
+      label: Steg för att återskapa
+      placeholder: |
+        1. make up
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: miljo
+    attributes:
+      label: Miljö
+      placeholder: "macOS 26, Docker Desktop 4.x, commit abc1234"
