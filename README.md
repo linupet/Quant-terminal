@@ -40,7 +40,8 @@ Kräver [uv](https://docs.astral.sh/uv/), Node 22 och [pnpm](https://pnpm.io/) (
 
 ```bash
 make setup         # installerar allt och aktiverar pre-commit
-make check         # samma kontroller som CI: kodstil, typer, tester, bygge, hemligheter
+make check         # samma kontroller som CI: kodstil, typer, tester, bygge, hemligheter, licenser
+make licenses V=1  # licensrapport för alla beroenden
 make dev-backend   # API på http://localhost:8000 (GET /health)
 make dev-frontend  # terminalen på http://localhost:5173
 ```
