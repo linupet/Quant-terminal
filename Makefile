@@ -1,0 +1,48 @@
+# Quant Terminal – gemensamma kommandon. Kör `make help` för en lista.
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+
+BACKEND := backend
+FRONTEND := frontend
+UV := uv --project $(BACKEND)
+
+.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets
+
+help: ## Visa alla kommandon
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-16s\033[0m %s\n", $$1, $$2}'
+
+setup: ## Installera allt för utveckling (backend, frontend, pre-commit)
+	cd $(BACKEND) && uv sync
+	cd $(FRONTEND) && pnpm install --frozen-lockfile
+	$(UV) run pre-commit install
+
+check: backend-check frontend-check secrets ## Kör alla kontroller (samma som CI)
+
+backend-check: ## Kodstil, linting, typer och tester för backend
+	cd $(BACKEND) && uv run ruff format --check .
+	cd $(BACKEND) && uv run ruff check .
+	cd $(BACKEND) && uv run mypy
+	cd $(BACKEND) && uv run pytest
+
+frontend-check: ## Kodstil, linting, typer och tester för frontend
+	cd $(FRONTEND) && pnpm run format:check
+	cd $(FRONTEND) && pnpm run lint
+	cd $(FRONTEND) && pnpm run typecheck
+	cd $(FRONTEND) && pnpm run test
+
+secrets: ## Kontrollera att inga hemligheter finns i repot
+	git ls-files -z | xargs -0 $(UV) run detect-secrets-hook --baseline .secrets.baseline
+
+test: ## Kör bara testerna
+	cd $(BACKEND) && uv run pytest
+	cd $(FRONTEND) && pnpm run test
+
+fmt: ## Formatera all kod
+	cd $(BACKEND) && uv run ruff format . && uv run ruff check --fix .
+	cd $(FRONTEND) && pnpm run format
+
+dev-backend: ## Starta backend lokalt på port 8000
+	cd $(BACKEND) && uv run uvicorn quant_terminal.api.app:app --reload --port 8000
+
+dev-frontend: ## Starta frontend lokalt på port 5173
+	cd $(FRONTEND) && pnpm dev
