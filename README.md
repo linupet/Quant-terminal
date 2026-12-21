@@ -34,6 +34,7 @@ yfinance (kontroll) ─┘                                              │
   - [0001 Hybridarkitektur](docs/adr/0001-hybridarkitektur.md)
   - [0002 Datakällor och kostnad](docs/adr/0002-datakallor-och-kostnad.md)
   - [0003 Datasjö](docs/adr/0003-datasjo.md)
+- [Universum](docs/universum.md): hur instrumentlistor definieras och läggs till
 - [KOSTNAD.md](KOSTNAD.md): varför allt är gratis, licenser och beroenden
 
 ## Principer

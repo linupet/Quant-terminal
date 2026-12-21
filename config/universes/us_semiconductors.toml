@@ -1,0 +1,211 @@
+# Amerikanska halvledaraktier: unionen av innehaven i SMH och SOXX.
+# Se docs/universum.md för hur filen är uppbyggd och hur ett universum läggs till.
+#
+# Obs: listan speglar fondernas innehav vid angivna datum. Bolag som tidigare
+# ingått men lämnat fonderna eller avnoterats saknas (överlevnadsbias, se ADR-0002).
+
+name = "us_semiconductors"
+description = "Amerikanska halvledaraktier (beståndsdelar i SMH och SOXX) med branschreferenser och marknadsreferenser"
+currency = "USD"
+calendar = "XNYS"
+
+[[sources]]
+etf = "SMH"
+provider = "VanEck Semiconductor ETF, dagliga innehav"
+url = "https://www.vaneck.com/us/en/etf/equity/smh/holdings/"
+as_of = 2026-12-16
+
+[[sources]]
+etf = "SOXX"
+provider = "iShares Semiconductor ETF, innehav enligt SEC-rapport (N-PORT)"
+url = "https://www.ishares.com/us/products/239705/ishares-semiconductor-etf"
+as_of = 2026-09-30
+
+# --- Bolag ---------------------------------------------------------------
+
+[[members]]
+ticker = "NVDA"
+name = "NVIDIA Corporation"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "TSM"
+name = "Taiwan Semiconductor Manufacturing Company (ADR)"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "AVGO"
+name = "Broadcom Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "TXN"
+name = "Texas Instruments Incorporated"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "AMD"
+name = "Advanced Micro Devices, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "ADI"
+name = "Analog Devices, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "MU"
+name = "Micron Technology, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "KLAC"
+name = "KLA Corporation"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "QCOM"
+name = "QUALCOMM Incorporated"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "ASML"
+name = "ASML Holding N.V. (ADR)"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "SKHY"
+name = "SK hynix Inc. (ADR)"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "AMAT"
+name = "Applied Materials, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "MRVL"
+name = "Marvell Technology, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "LRCX"
+name = "Lam Research Corporation"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "INTC"
+name = "Intel Corporation"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "SNPS"
+name = "Synopsys, Inc."
+in_etfs = ["SMH"]
+
+[[members]]
+ticker = "CDNS"
+name = "Cadence Design Systems, Inc."
+in_etfs = ["SMH"]
+
+[[members]]
+ticker = "MPWR"
+name = "Monolithic Power Systems, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "NXPI"
+name = "NXP Semiconductors N.V."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "TER"
+name = "Teradyne, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "STM"
+name = "STMicroelectronics N.V."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "ARM"
+name = "Arm Holdings plc (ADR)"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "ALAB"
+name = "Astera Labs, Inc."
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "MCHP"
+name = "Microchip Technology Incorporated"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "ON"
+name = "ON Semiconductor Corporation"
+in_etfs = ["SMH", "SOXX"]
+
+[[members]]
+ticker = "ENTG"
+name = "Entegris, Inc."
+in_etfs = ["SOXX"]
+
+[[members]]
+ticker = "MTSI"
+name = "MACOM Technology Solutions Holdings, Inc."
+in_etfs = ["SOXX"]
+
+[[members]]
+ticker = "CRDO"
+name = "Credo Technology Group Holding Ltd"
+in_etfs = ["SOXX"]
+
+[[members]]
+ticker = "TSEM"
+name = "Tower Semiconductor Ltd."
+in_etfs = ["SOXX"]
+
+[[members]]
+ticker = "CBRS"
+name = "Cerebras Systems Inc."
+in_etfs = ["SOXX"]
+
+[[members]]
+ticker = "ASX"
+name = "ASE Technology Holding Co., Ltd. (ADR)"
+in_etfs = ["SOXX"]
+
+[[members]]
+ticker = "UMC"
+name = "United Microelectronics Corporation (ADR)"
+in_etfs = ["SOXX"]
+
+[[members]]
+ticker = "NVMI"
+name = "Nova Ltd."
+in_etfs = ["SOXX"]
+
+# --- Referenser ----------------------------------------------------------
+
+[[benchmarks]]
+ticker = "SMH"
+name = "VanEck Semiconductor ETF"
+role = "bransch"
+
+[[benchmarks]]
+ticker = "SOXX"
+name = "iShares Semiconductor ETF"
+role = "bransch"
+
+[[benchmarks]]
+ticker = "SPY"
+name = "SPDR S&P 500 ETF Trust"
+role = "marknad"
+
+[[benchmarks]]
+ticker = "QQQ"
+name = "Invesco QQQ Trust"
+role = "marknad"
