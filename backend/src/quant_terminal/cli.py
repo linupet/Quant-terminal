@@ -1,10 +1,14 @@
 """Kommandoraden `qt`."""
 
 import argparse
+import contextlib
+import json
 import logging
 import sys
 import time as time_module
+from collections.abc import Callable
 from datetime import UTC, datetime, time, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
@@ -129,6 +133,15 @@ def _data_quality(args: argparse.Namespace) -> int:
     return 0
 
 
+def _local_time_converter(tz_name: str) -> Callable[[float | None], time_module.struct_time]:
+    tz = ZoneInfo(tz_name)
+
+    def convert(ts: float | None) -> time_module.struct_time:
+        return datetime.fromtimestamp(ts or time_module.time(), tz).timetuple()
+
+    return convert
+
+
 class _StdoutHandler(logging.Handler):
     """Skriver till den sys.stdout som gäller vid varje utskrift, inte vid start."""
 
@@ -141,7 +154,11 @@ def _progress_logging() -> None:
     data_log = logging.getLogger("quant_terminal.data")
     if not any(isinstance(h, _StdoutHandler) for h in data_log.handlers):
         handler = _StdoutHandler()
-        handler.setFormatter(logging.Formatter("%(asctime)s  %(message)s", "%H:%M:%S"))
+        formatter = logging.Formatter("%(asctime)s  %(message)s", "%H:%M:%S")
+        # Utan giltig konfiguration behålls systemets tid.
+        with contextlib.suppress(Exception):
+            formatter.converter = _local_time_converter(get_settings().display_tz)
+        handler.setFormatter(formatter)
         data_log.addHandler(handler)
     data_log.setLevel(logging.INFO)
     data_log.propagate = False
@@ -309,11 +326,50 @@ def _data_schedule(args: argparse.Namespace) -> int:
     return 0
 
 
+def _openapi_schema() -> dict[str, object]:
+    from quant_terminal.api.app import create_app  # noqa: PLC0415 (undviker cirkulär import)
+    from quant_terminal.settings import Settings  # noqa: PLC0415
+
+    schema: dict[str, object] = create_app(Settings.model_construct()).openapi()
+    return schema
+
+
+def _write_or_print(text: str, output: str | None) -> None:
+    if output:
+        Path(output).write_text(text, encoding="utf-8")
+    else:
+        print(text, end="")
+
+
+def _api_openapi(args: argparse.Namespace) -> int:
+    """Skriver API:ets OpenAPI-schema (JSON)."""
+    text = json.dumps(_openapi_schema(), indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    _write_or_print(text, args.output)
+    return 0
+
+
+def _api_types(args: argparse.Namespace) -> int:
+    """Skriver TypeScript-typer för frontend, genererade från OpenAPI-schemat."""
+    from quant_terminal.tooling.ts_types import generate  # noqa: PLC0415
+
+    _write_or_print(generate(_openapi_schema()), args.output)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Bygger argumenttolken med alla underkommandon."""
     parser = argparse.ArgumentParser(prog="qt", description="Quant Terminal")
     parser.add_argument("--version", action="version", version=f"qt {__version__}")
     sub = parser.add_subparsers(dest="command")
+
+    api = sub.add_parser("api", help="API-verktyg")
+    asub = api.add_subparsers(dest="action", required=True)
+    openapi = asub.add_parser("openapi", help="skriv OpenAPI-schemat (JSON)")
+    openapi.add_argument("--output", help="fil att skriva till (standard: stdout)")
+    openapi.set_defaults(func=_api_openapi)
+    types = asub.add_parser("types", help="skriv TypeScript-typer för frontend")
+    types.add_argument("--output", help="fil att skriva till (standard: stdout)")
+    types.set_defaults(func=_api_types)
 
     universe = sub.add_parser("universe", help="universum av instrument")
     usub = universe.add_subparsers(dest="action", required=True)

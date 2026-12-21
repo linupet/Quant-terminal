@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from quant_terminal import __version__
+from quant_terminal.api.data_routes import router as data_router
 from quant_terminal.settings import Settings, get_settings
 
 
@@ -21,8 +22,17 @@ class Health(BaseModel):
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Skapar och konfigurerar API-applikationen."""
     settings = settings or get_settings()
-    app = FastAPI(title="Quant Terminal", version=__version__)
+    app = FastAPI(
+        title="Quant Terminal",
+        version=__version__,
+        description="API för datasjön, backtester och terminalen. Bara åtkomligt lokalt.",
+        # Under /api/ så att nginx skickar dem vidare: http://localhost:8080/api/docs
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        redoc_url=None,
+    )
     app.state.settings = settings
+    app.include_router(data_router)
 
     @app.get("/health")
     def health() -> Health:

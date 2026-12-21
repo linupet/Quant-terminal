@@ -37,6 +37,7 @@ yfinance (kontroll) ─┘                                              │
 - [Universum](docs/universum.md): hur instrumentlistor definieras och läggs till
 - [Datakällor](docs/datakallor.md): allowlist, budgetvakt och omförsök för all nätverkstrafik
 - [Datasjön](docs/datasjo.md): versionerade ögonblicksbilder, justering och läsning
+- [Data-API](docs/api.md): endpoints, priser och TypeScript-typer för frontend
 - [KOSTNAD.md](KOSTNAD.md): varför allt är gratis, licenser och beroenden
 
 ## Principer
@@ -62,7 +63,7 @@ make up                   # bygger och startar Postgres, backend och terminalen
 > echo 'export PATH="$HOME/.docker/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 > ```
 
-Öppna sedan **http://localhost:8080**. Hälsokontrollen finns på http://localhost:8080/health.
+Öppna sedan **http://localhost:8080**. Hälsokontrollen finns på http://localhost:8080/health och API-dokumentationen på http://localhost:8080/api/docs.
 
 **Hämta data första gången** (kräver `TIINGO_API_KEY` i `.env`):
 
