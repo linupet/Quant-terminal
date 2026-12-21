@@ -97,6 +97,14 @@ jobs:
           docker compose logs sync | tee /tmp/sync.log
           grep -q "Väntar på första manuella synken" /tmp/sync.log
 
+      - name: Data-API:t svarar genom nginx
+        run: |
+          curl -fsS http://127.0.0.1:8080/api/data/status | tee /tmp/api.json
+          grep -q '"sync":null' /tmp/api.json
+          curl -fsS http://127.0.0.1:8080/api/data/universe/us_semiconductors | grep -q '"ticker":"NVDA"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/api/data/prices?tickers=NVDA')" = "404"
+          curl -fsS http://127.0.0.1:8080/api/docs | grep -q "swagger"
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 

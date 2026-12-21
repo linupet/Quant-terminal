@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     sync_at: str = Field(default="03:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     sync_tz: str = "Europe/Stockholm"
 
+    # Tidszon för tider i utskrifter och loggar (containern kör annars i UTC).
+    display_tz: str = "Europe/Stockholm"
+
     @property
     def lake_dir(self) -> Path:
         """Roten för datasjön (Parquet-filer per källa och dataset)."""

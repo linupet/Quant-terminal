@@ -6,7 +6,7 @@ BACKEND := backend
 FRONTEND := frontend
 UV := uv --project $(BACKEND)
 
-.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets licenses up down logs ps
+.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets licenses up down logs ps api-types api-types-check
 
 help: ## Visa alla kommandon
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-16s\033[0m %s\n", $$1, $$2}'
@@ -16,7 +16,7 @@ setup: ## Installera allt för utveckling (backend, frontend, pre-commit)
 	cd $(FRONTEND) && pnpm install --frozen-lockfile
 	$(UV) run pre-commit install
 
-check: backend-check frontend-check secrets licenses ## Kör alla kontroller (samma som CI)
+check: backend-check api-types-check frontend-check secrets licenses ## Kör alla kontroller (samma som CI)
 
 backend-check: ## Kodstil, linting, typer och tester för backend
 	cd $(BACKEND) && uv run ruff format --check .
@@ -40,6 +40,18 @@ licenses: ## Kontrollera licenser för alla beroenden mot config/licenses.toml
 	cd $(FRONTEND) && pnpm licenses list --json > ../.cache/node-licenses.json
 	$(UV) run python -m quant_terminal.tooling.licenses --policy config/licenses.toml \
 		--python .cache/python-licenses.json --node .cache/node-licenses.json $(if $(V),--verbose,)
+
+api-types: ## Generera OpenAPI-schema och TypeScript-typer för frontend
+	$(UV) run qt api openapi --output frontend/src/api/openapi.json
+	$(UV) run qt api types --output frontend/src/api/schema.ts
+
+api-types-check: ## Kontrollera att frontendens API-typer stämmer med backend
+	@mkdir -p .cache
+	@$(UV) run qt api openapi --output .cache/openapi.json
+	@$(UV) run qt api types --output .cache/schema.ts
+	@cmp -s .cache/openapi.json frontend/src/api/openapi.json && cmp -s .cache/schema.ts frontend/src/api/schema.ts \
+		|| { echo "API-typerna i frontend stämmer inte med backend. Kör: make api-types"; exit 1; }
+	@echo "API-typerna i frontend stämmer med backend."
 
 test: ## Kör bara testerna
 	cd $(BACKEND) && uv run pytest
