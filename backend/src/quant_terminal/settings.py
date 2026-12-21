@@ -39,6 +39,11 @@ class Settings(BaseSettings):
         return self.data_dir / "lake"
 
     @property
+    def quality_report_dir(self) -> Path:
+        """Kvalitetsrapporter per ögonblicksbild (JSON)."""
+        return self.data_dir / "state" / "quality"
+
+    @property
     def budget_db_path(self) -> Path:
         """SQLite-filen där budgetvakten registrerar anrop mot datakällor."""
         return self.data_dir / "state" / "budget.sqlite"

@@ -83,6 +83,7 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | detect-secrets | Apache-2.0 (saknas i paketets metadata, override i `config/licenses.toml`) | Hindrar att hemligheter checkas in (utveckling) | #1 |
 | pip-licenses | MIT | Läser licenser för licenskontrollen (utveckling) | #3 |
 | duckdb | MIT | Frågemotor för datasjön | #10 |
+| exchange_calendars | Apache-2.0 | NYSE-kalendern för kontroll av saknade handelsdagar | #11 |
 | pyarrow | Apache-2.0 | Parquet-filer och Arrow-tabeller | #10 |
 | yfinance | Apache-2.0 | Kontrollkälla för priser (Yahoo). Drar in pandas, numpy, curl_cffi, peewee m.fl. Peewee har override (MIT enligt LICENSE-filen). | #9 |
 
