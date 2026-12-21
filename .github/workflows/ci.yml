@@ -81,6 +81,12 @@ jobs:
           echo "$out"
           echo "$out" | grep -q "TIINGO_API_KEY saknas"
 
+      - name: Datasjön kan läsas och skrivas i containerns volym
+        run: |
+          docker compose exec -T backend qt data snapshots | tee /tmp/snap.txt
+          grep -q "Datasjön är tom" /tmp/snap.txt
+          docker compose exec -T backend sh -c 'touch /app/data/skrivtest && rm /app/data/skrivtest'
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 

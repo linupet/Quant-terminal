@@ -36,6 +36,7 @@ yfinance (kontroll) ─┘                                              │
   - [0003 Datasjö](docs/adr/0003-datasjo.md)
 - [Universum](docs/universum.md): hur instrumentlistor definieras och läggs till
 - [Datakällor](docs/datakallor.md): allowlist, budgetvakt och omförsök för all nätverkstrafik
+- [Datasjön](docs/datasjo.md): versionerade ögonblicksbilder, justering och läsning
 - [KOSTNAD.md](KOSTNAD.md): varför allt är gratis, licenser och beroenden
 
 ## Principer
