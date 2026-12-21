@@ -51,7 +51,7 @@ Samma lista som i `config/sources.toml`. Ett test säkerställer att de stämmer
 
 ### Godkända licenser
 
-MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Apache-2.0, PSF-2.0, Python-2.0, MPL-2.0, LGPL-3.0 (bara som biblioteksberoende), PostgreSQL, Unlicense, CC0-1.0, BlueOak-1.0.0.
+MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Apache-2.0, PSF-2.0, Python-2.0, MPL-2.0, LGPL-3.0 (bara som biblioteksberoende), PostgreSQL, Unlicense, CC0-1.0, BlueOak-1.0.0, Zlib (lades till i #9: ingår i numpys sammansatta licens).
 
 ### Svartlistade paket (betalversioner)
 
@@ -82,6 +82,7 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | pre-commit | MIT | Kontroller före commit (utveckling) | #1 |
 | detect-secrets | Apache-2.0 (saknas i paketets metadata, override i `config/licenses.toml`) | Hindrar att hemligheter checkas in (utveckling) | #1 |
 | pip-licenses | MIT | Läser licenser för licenskontrollen (utveckling) | #3 |
+| yfinance | Apache-2.0 | Kontrollkälla för priser (Yahoo). Drar in pandas, numpy, curl_cffi, peewee m.fl. Peewee har override (MIT enligt LICENSE-filen). | #9 |
 
 ### Frontend (Node)
 
