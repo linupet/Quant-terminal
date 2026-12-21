@@ -107,13 +107,21 @@ jobs:
 
       - name: nginx når backend efter att backend skapats om (#35)
         run: |
-          docker compose up -d --force-recreate --no-deps --wait backend
+          old_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' quant-terminal-backend-1)
+          docker compose rm -sf backend
+          # En annan container tar backendens gamla adress, som när sync skapas om samtidigt.
+          docker run -d --rm --name ip-taker --network quant-terminal_default --ip "$old_ip" busybox:1.37 sleep 300
+          docker compose up -d --no-deps --wait backend
+          new_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' quant-terminal-backend-1)
+          echo "backend: $old_ip -> $new_ip"
+          test "$old_ip" != "$new_ip"
           for i in $(seq 1 10); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)
             [ "$code" = "200" ] && break
             sleep 2
           done
           echo "HTTP $code"
+          docker rm -f ip-taker >/dev/null
           test "$code" = "200"
           curl -fsS http://127.0.0.1:8080/api/data/status >/dev/null
 
