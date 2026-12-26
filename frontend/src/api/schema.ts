@@ -134,6 +134,34 @@ export type QualityOut = {
   findings: FindingOut[];
 };
 
+/** En rad i bevakningslistan. Avkastningar som andelar (0,1 = 10 %), null om historik saknas. */
+export type QuoteOut = {
+  ticker: string;
+  name: string;
+  group: string;
+  last_day: string;
+  last: number;
+  change_1d: number | null;
+  ret_1m: number | null;
+  ret_3m: number | null;
+  ret_1y: number | null;
+  ret_ytd: number | null;
+  high_52w: number | null;
+  low_52w: number | null;
+  from_high_52w: number | null;
+  volume_20d: number | null;
+  stale: boolean;
+};
+
+/** Bevakningslistan för ett universum, ur en version av datasjön. */
+export type QuotesOut = {
+  snapshot: string;
+  universe: string;
+  as_of: string | null;
+  quotes: QuoteOut[];
+  missing: string[];
+};
+
 /** En körning med inställningar, nyckeltal, kapitalkurva och slutinnehav. */
 export type RunDetailOut = {
   id: string;

@@ -61,8 +61,9 @@ describe('grafpanelen', () => {
     expect(urls(fetchFn)).toContain('/api/data/prices?tickers=NVDA&start=2025-12-24&adjusted=true')
     const chart = mockCharts[0]!
     expect((chart.options.layout as { attributionLogo: boolean }).attributionLogo).toBe(true)
+    // Grafen får sin data i en effekt efter renderingen, så vänta in den.
     const candles = chart.series.find((s) => s.type === 'candle')!
-    expect(candles.data).toHaveLength(3)
+    await waitFor(() => expect(candles.data).toHaveLength(3))
     expect(chart.series.find((s) => s.type === 'histogram')!.data).toHaveLength(3)
   })
 

@@ -31,6 +31,6 @@ export function buildDefaultLayout(api: DockviewApi) {
   const runs = addPanel(api, 'runs', {}, { referencePanel: chart, direction: 'below' })
   addPanel(api, 'status', {}, { referencePanel: runs, direction: 'within' })
   runs.api.setActive()
-  watch.api.group.api.setSize({ width: 420 })
+  watch.api.group.api.setSize({ width: 560 })
   chart.api.setActive()
 }

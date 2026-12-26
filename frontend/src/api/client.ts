@@ -2,6 +2,7 @@
 import type {
   PricesOut,
   QualityOut,
+  QuotesOut,
   RunDetailOut,
   RunRequest,
   RunSummaryOut,
@@ -83,6 +84,7 @@ export function createApi(fetchFn: typeof fetch = globalFetch, baseUrl = '') {
         adjusted: opts.adjusted,
         snapshot: opts.snapshot,
       }),
+    quotes: (universe = 'us_semiconductors') => get<QuotesOut>('/api/data/quotes', { universe }),
     strategies: () => get<StrategyOut[]>('/api/backtests/strategies'),
     backtests: (opts: { strategy?: string; limit?: number } = {}) =>
       get<RunSummaryOut[]>('/api/backtests', opts),

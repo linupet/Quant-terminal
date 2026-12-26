@@ -28,6 +28,8 @@ export function CommandBar({ context }: Props) {
   const [historyPos, setHistoryPos] = useState<number | null>(null)
   const [selected, setSelected] = useState(-1)
   const [open, setOpen] = useState(false)
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(blurTimer.current), [])
 
   const suggestions = useMemo(
     () => (open ? suggest(text, ctx, names) : []),
@@ -127,8 +129,14 @@ export function CommandBar({ context }: Props) {
           setSelected(-1)
           setHistoryPos(null)
         }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onFocus={() => {
+          clearTimeout(blurTimer.current)
+          setOpen(true)
+        }}
+        // Kort fördröjning så att ett klick på ett förslag hinner registreras först.
+        onBlur={() => {
+          blurTimer.current = setTimeout(() => setOpen(false), 120)
+        }}
         onKeyDown={onKeyDown}
       />
       {message && (

@@ -99,3 +99,27 @@ test('grafen ritas, eller förklarar att datasjön är tom', async ({ page, requ
     await expect(panel.locator('a[href*="tradingview.com"]')).toHaveCount(1)
   }
 })
+
+test('bevakningslistan visar universumet, eller förklarar att datasjön är tom', async ({
+  page,
+  request,
+}) => {
+  const status = await (await request.get('/api/data/status')).json()
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  const panel = page.locator('.grid-panel').first()
+  if (status.current === null) {
+    await expect(panel.getByRole('alert')).toContainText('qt data sync')
+    return
+  }
+  await expect(panel.getByRole('gridcell', { name: 'NVDA', exact: true })).toBeVisible()
+  await panel.getByRole('button', { name: 'BRANSCH' }).click()
+  await expect(panel.getByRole('gridcell', { name: 'SMH', exact: true })).toBeVisible()
+  await expect(panel.getByRole('gridcell', { name: 'NVDA', exact: true })).toHaveCount(0)
+  await panel.getByRole('button', { name: 'ALLA' }).click()
+  await panel.getByLabel('Filtrera bevakningslistan').fill('advanced')
+  await expect(panel.getByRole('gridcell', { name: 'AMD', exact: true })).toBeVisible()
+  await panel.getByRole('gridcell', { name: 'AMD', exact: true }).click()
+  await expect(page.locator('.dv-tab', { hasText: 'GRAF AMD' })).toBeVisible()
+})

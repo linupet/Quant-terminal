@@ -721,6 +721,200 @@
         "title": "QualityOut",
         "type": "object"
       },
+      "QuoteOut": {
+        "description": "En rad i bevakningslistan. Avkastningar som andelar (0,1 = 10 %), null om historik saknas.",
+        "properties": {
+          "change_1d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1D"
+          },
+          "from_high_52w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From High 52W"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "high_52w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High 52W"
+          },
+          "last": {
+            "title": "Last",
+            "type": "number"
+          },
+          "last_day": {
+            "title": "Last Day",
+            "type": "string"
+          },
+          "low_52w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low 52W"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ret_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ret 1M"
+          },
+          "ret_1y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ret 1Y"
+          },
+          "ret_3m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ret 3M"
+          },
+          "ret_ytd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ret Ytd"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "volume_20d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume 20D"
+          }
+        },
+        "required": [
+          "ticker",
+          "name",
+          "group",
+          "last_day",
+          "last",
+          "change_1d",
+          "ret_1m",
+          "ret_3m",
+          "ret_1y",
+          "ret_ytd",
+          "high_52w",
+          "low_52w",
+          "from_high_52w",
+          "volume_20d",
+          "stale"
+        ],
+        "title": "QuoteOut",
+        "type": "object"
+      },
+      "QuotesOut": {
+        "description": "Bevakningslistan för ett universum, ur en version av datasjön.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOut"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "universe": {
+            "title": "Universe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot",
+          "universe",
+          "as_of",
+          "quotes",
+          "missing"
+        ],
+        "title": "QuotesOut",
+        "type": "object"
+      },
       "RunDetailOut": {
         "description": "En körning med inställningar, nyckeltal, kapitalkurva och slutinnehav.",
         "properties": {
@@ -1917,6 +2111,68 @@
           }
         },
         "summary": "Quality",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/api/data/quotes": {
+      "get": {
+        "description": "Senaste kurs, avkastning (1D, 1M, 3M, 1Y, i år) och 52-veckorsintervall per ticker.\n\nJusterade priser. Perioder i handelsdagar: 1M = 21, 3M = 63, 1Y = 252.",
+        "operationId": "quotes_api_data_quotes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "universe",
+            "required": false,
+            "schema": {
+              "default": "us_semiconductors",
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "title": "Universe",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "snapshot",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Snapshot"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quotes",
         "tags": [
           "data"
         ]
