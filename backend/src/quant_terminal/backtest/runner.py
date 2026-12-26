@@ -47,6 +47,9 @@ class RunSpec:
     end: date | None = None
     config: EngineConfig = field(default_factory=EngineConfig)
     benchmark: str | None = "SMH"
+    # Uppvärmning: signalerna får använda data före `start`, handeln börjar vid `start`.
+    # False bara för körningar gjorda före #51, där datan klipptes vid `start`.
+    warmup: bool = True
 
     def resolved(self, strategy: Strategy, snapshot: str) -> RunSpec:
         """Med parametrarna lösta (standardvärden ifyllda) och en bestämd ögonblicksbild."""
@@ -68,7 +71,13 @@ class RunSpec:
             end=self.end,
             config=config,
             benchmark=self.benchmark,
+            warmup=self.warmup,
         )
+
+    @property
+    def trading_start(self) -> date | None:
+        """Startdagen som motorn ska få (None när datan redan är klippt vid start)."""
+        return self.start if self.warmup else None
 
 
 @dataclass
@@ -160,7 +169,7 @@ def execute(spec: RunSpec, data: MarketData) -> tuple[RunSpec, BacktestResult, M
     strategy = get_strategy(spec.strategy)
     resolved = spec.resolved(strategy, data.snapshot)
     weights = strategy.weights(data, resolved.params)
-    result = run_backtest(data, weights, resolved.config)
+    result = run_backtest(data, weights, resolved.config, start=resolved.trading_start)
     bench = None
     if resolved.benchmark and resolved.benchmark in data.close.columns:
         bench = benchmark_returns(data, resolved.benchmark, result.returns.index)

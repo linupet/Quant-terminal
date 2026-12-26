@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -86,38 +87,63 @@ class BacktestResult:
 
 
 def _execution_plan(
-    target: pd.DataFrame, days: pd.DatetimeIndex, delay: int
+    target: pd.DataFrame, days: pd.DatetimeIndex, delay: int, start_pos: int = 0
 ) -> dict[int, np.ndarray]:
-    """Index för handelsdagen -> målvikter. Beslut för sent för att hinna handlas hoppas över."""
+    """Index för handelsdagen -> målvikter.
+
+    Beslut som handlas för sent (efter datans slut) hoppas över. Med en startdag
+    (`start_pos` > 0) handlas inget före den. Det senaste beslutet som skulle ha
+    handlats före start handlas i stället på startdagen, om inget nyare beslut handlas
+    just den dagen. Beslutet bygger fortfarande bara på data till och med beslutsdagen.
+    """
     plan: dict[int, np.ndarray] = {}
     positions = days.get_indexer(target.index)
     if (positions < 0).any():
         msg = "målvikter för dagar som saknas i datan"
         raise BacktestError(msg)
     values = target.to_numpy(dtype=np.float64)
+    carried: np.ndarray | None = None
     for row, pos in enumerate(positions):
         execute = int(pos) + delay
-        if execute < len(days):
+        if execute < start_pos:
+            carried = values[row]  # positionerna är sorterade, så det sista vinner
+        elif execute < len(days):
             plan[execute] = values[row]
+    if carried is not None and start_pos < len(days) and start_pos not in plan:
+        plan[start_pos] = carried
     return plan
 
 
 def run_backtest(
-    data: MarketData, target: pd.DataFrame, config: EngineConfig | None = None
+    data: MarketData,
+    target: pd.DataFrame,
+    config: EngineConfig | None = None,
+    *,
+    start: date | None = None,
 ) -> BacktestResult:
-    """Kör målvikter mot marknadsdata. `target` ska vara validerad (alla tickers, NaN som 0)."""
+    """Kör målvikter mot marknadsdata. `target` ska vara validerad (alla tickers, NaN som 0).
+
+    Med `start` handlas inget före första handelsdagen från och med `start`, men
+    strategin har kunnat använda all tidigare data för sina beslut (uppvärmning).
+    """
     config = config or EngineConfig()
     tickers = list(data.tickers)
     target = target.reindex(columns=tickers).fillna(0.0)
     days = data.days
     close = data.close.to_numpy(dtype=np.float64)
-    plan = _execution_plan(target, days, config.delay_days)
+    start_pos = 0
+    if start is not None:
+        start_pos = int(days.searchsorted(pd.Timestamp(start)))
+        if start_pos >= len(days):
+            msg = f"start {start} ligger efter sista dagen i datan ({days[-1].date()})"
+            raise BacktestError(msg)
+    plan = _execution_plan(target, days, config.delay_days, start_pos)
     if not plan:
         msg = "inga målvikter kan handlas inom datans period"
         raise BacktestError(msg)
     exec_days = sorted(plan)
-    start = exec_days[0]
-    n_days, n = len(days) - start, len(tickers)
+    first = exec_days[0]
+    n_days, n = len(days) - first, len(tickers)
     gross = np.zeros(n_days)
     turnover = np.zeros(n_days)
     cost = np.zeros(n_days)
@@ -132,7 +158,7 @@ def run_backtest(
     for k, e in enumerate(exec_days):
         tau = plan[e]
         _check_target(tau, close[e], tickers, days[e], config)
-        i = e - start
+        i = e - first
         delta = tau - w
         traded = float(np.abs(delta).sum())
         turnover[i] = traded
@@ -145,11 +171,11 @@ def run_backtest(
         w = tau
         if last > e:
             w = _drift(
-                tau, close, e, last, gross=gross, held=held, start=start, tickers=tickers, days=days
+                tau, close, e, last, gross=gross, held=held, start=first, tickers=tickers, days=days
             )
 
     net = gross - cost
-    index = days[start:]
+    index = days[first:]
     returns = pd.Series(net, index=index, name="avkastning")
     return BacktestResult(
         returns=returns,

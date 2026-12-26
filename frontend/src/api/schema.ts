@@ -145,6 +145,8 @@ export type RunDetailOut = {
   finished_at: string | null;
   start: string | null;
   end: string | null;
+  /** Signalerna fick använda data före start */
+  warmup: boolean;
   benchmark: string | null;
   engine_config: EngineConfigOut;
   git_commit: string | null;
@@ -163,6 +165,7 @@ export type RunRequest = {
   params?: Record<string, number | boolean | string>;
   universe?: string;
   snapshot?: string | null;
+  /** Första handelsdag. Äldre data används för signalerna. */
   start?: string | null;
   end?: string | null;
   delay_days?: number;

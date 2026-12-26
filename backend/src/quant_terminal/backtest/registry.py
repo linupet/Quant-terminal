@@ -57,9 +57,10 @@ def _num(value: object) -> float | None:
 def load_data(spec: RunSpec, lake: DataLake, universe_dir: Path | None = None) -> MarketData:
     """Marknadsdata för en specifikation."""
     universe = load_universe(spec.universe, universe_dir)
-    return MarketData.from_lake(
-        lake, universe, snapshot=spec.snapshot, start=spec.start, end=spec.end
-    )
+    # Med uppvärmning läses all historik fram till `end`, så att signalerna kan använda
+    # data före `start`. Äldre körningar (warmup=False) läses som de gjordes.
+    first = None if spec.warmup else spec.start
+    return MarketData.from_lake(lake, universe, snapshot=spec.snapshot, start=first, end=spec.end)
 
 
 def spec_from_run(run: Run) -> RunSpec:
@@ -73,6 +74,7 @@ def spec_from_run(run: Run) -> RunSpec:
         end=run.end,
         config=config_from_dict(run.engine_config),
         benchmark=run.benchmark,
+        warmup=run.warmup,
     )
 
 
@@ -107,6 +109,7 @@ class RunRegistry:
             end=spec.end,
             engine_config=config_to_dict(resolved.config),
             benchmark=spec.benchmark,
+            warmup=spec.warmup,
             git_commit=detect_git_commit(self.git_commit),
             code_hash=code_hash(strategy),
             engine_hash=engine_hash(),
@@ -217,6 +220,7 @@ class RunRegistry:
         universe: str,
         start: date | None = None,
         end: date | None = None,
+        warmup: bool = True,
     ) -> Sweep:
         """Sparar resultattabellen och registrerar svepet och alla dess varianter."""
         sweep_id = new_run_id()
@@ -252,6 +256,7 @@ class RunRegistry:
             snapshot=result.snapshot,
             start=start,
             end=end,
+            warmup=warmup,
             engine_config=config_to_dict(result.config),
             benchmark=result.benchmark,
             variants=len(table),

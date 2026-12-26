@@ -188,3 +188,11 @@ def test_till_ordbok() -> None:
     d = metrics_from_returns(R).to_dict()
     assert d["days"] == 4
     assert isinstance(d["notes"], list)
+
+
+def test_referensen_koper_till_samma_stangning_som_portfoljen() -> None:
+    from quant_terminal.backtest.metrics import align_benchmark  # noqa: PLC0415
+
+    full = series([0.01, 0.02, -0.01, 0.03], name="SMH")
+    aligned = align_benchmark(full, full.index[1:])
+    assert aligned.tolist() == [0.0, -0.01, 0.03]

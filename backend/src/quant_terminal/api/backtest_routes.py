@@ -67,7 +67,9 @@ class RunRequest(BaseModel):
     params: dict[str, ParamScalar] = Field(default_factory=dict, examples=[{"top_n": 5}])
     universe: str = Field(default="us_semiconductors", pattern=UNIVERSE_PATTERN)
     snapshot: str | None = Field(default=None, pattern=SNAPSHOT_PATTERN)
-    start: date | None = None
+    start: date | None = Field(
+        default=None, description="Första handelsdag. Äldre data används för signalerna."
+    )
     end: date | None = None
     delay_days: int = Field(default=1, ge=1, le=20)
     commission_bps: float = Field(default=1.0, ge=0, le=1000)
@@ -150,6 +152,7 @@ class RunDetailOut(RunSummaryOut):
     finished_at: str | None
     start: str | None
     end: str | None
+    warmup: bool = Field(description="Signalerna fick använda data före start")
     benchmark: str | None
     engine_config: EngineConfigOut
     git_commit: str | None
@@ -235,6 +238,7 @@ def _detail(registry: RunRegistry, run: Run) -> RunDetailOut:
         finished_at=_iso(run.finished_at),
         start=str(run.start) if run.start else None,
         end=str(run.end) if run.end else None,
+        warmup=run.warmup,
         benchmark=run.benchmark,
         engine_config=EngineConfigOut(**run.engine_config),
         git_commit=run.git_commit,

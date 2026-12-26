@@ -22,7 +22,8 @@ Varje körning sparas automatiskt med id, inställningar, nyckeltal och resultat
 | Flagga | Standard | Betydelse |
 |---|---|---|
 | `--param namn=värde` | strategins standard | Parameter, kan upprepas. Okända namn och värden utanför gränserna ger fel. |
-| `--start`, `--end` | hela historiken | Period, `ÅÅÅÅ-MM-DD` |
+| `--start` | hela historiken | Första handelsdag, `ÅÅÅÅ-MM-DD`. Signalerna får använda all äldre data (uppvärmning), så handeln börjar direkt på startdagen med det senaste beslutet. |
+| `--end` | senaste dagen | Sista dag. Data efter den används aldrig. |
 | `--snapshot` | senaste godkända | Datasjöns version |
 | `--delay` | 1 | Handelsdagar mellan signal och handel, minst 1 |
 | `--commission-bps`, `--slippage-bps` | 1 och 5 | Kostnad i baspunkter på handlad andel av portföljen |
