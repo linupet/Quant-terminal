@@ -222,3 +222,74 @@
 .topbar-controls .command {
   flex: 1;
 }
+
+/* Grafpaneler */
+.chart-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chart-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 24px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.chart-ticker {
+  font-weight: 700;
+}
+
+.chart-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+
+.chart-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.chart-area .notice {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto 0;
+  background: var(--bg-panel);
+}
+
+.chart {
+  position: absolute;
+  inset: 0;
+}
+
+.segmented {
+  display: inline-flex;
+}
+
+.segmented button {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-left-width: 0;
+  color: var(--text-muted);
+  padding: 0 var(--space-2);
+  height: 18px;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+
+.segmented button:first-child {
+  border-left-width: 1px;
+}
+
+.segmented button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--amber);
+  border-color: var(--amber);
+}

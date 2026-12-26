@@ -71,3 +71,24 @@ test('kommandofältet öppnar paneler', async ({ page }) => {
   await input.press('Enter')
   await expect(page.getByRole('alert').filter({ hasText: 'Okänd ticker XYZ' })).toBeVisible()
 })
+
+test('grafen ritas, eller förklarar att datasjön är tom', async ({ page, request }) => {
+  const status = await (await request.get('/api/data/status')).json()
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  const panel = page.locator('.chart-panel').first()
+  await expect(panel.locator('.chart-ticker')).toHaveText('NVDA')
+  if (status.current === null) {
+    await expect(panel.getByRole('alert')).toContainText('qt data sync')
+  } else {
+    await expect(panel.locator('canvas').first()).toBeVisible()
+    await expect(panel.getByRole('button', { name: '1Y' })).toHaveAttribute('aria-pressed', 'true')
+    await panel.getByRole('button', { name: 'MAX' }).click()
+    await expect(panel.getByRole('button', { name: 'MAX' })).toHaveAttribute('aria-pressed', 'true')
+  }
+  // TradingViews attribution (licenskrav) är en länk i grafen, inget som laddas från nätet.
+  if (status.current !== null) {
+    await expect(panel.locator('a[href*="tradingview.com"]')).toHaveCount(1)
+  }
+})

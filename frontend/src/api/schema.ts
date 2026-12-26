@@ -8,6 +8,12 @@ export type Benchmark = {
   role: "bransch" | "marknad";
 };
 
+/** Referensens kapitalkurva en dag, köpt till samma stängning som portföljen. */
+export type BenchmarkPointOut = {
+  day: string;
+  equity: number;
+};
+
 /** Förbrukning för en datakälla. */
 export type BudgetOut = {
   source: string;
@@ -155,6 +161,8 @@ export type RunDetailOut = {
   metrics: MetricsOut | null;
   warnings: string[];
   equity: EquityPointOut[];
+  /** Referensen (t.ex. SMH) på samma dagar, startar på 1,0. Tom om den saknas. */
+  benchmark_equity: BenchmarkPointOut[];
   holdings: HoldingOut[];
   trades: number;
 };

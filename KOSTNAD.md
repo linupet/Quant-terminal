@@ -104,4 +104,5 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | @testing-library/react, @testing-library/jest-dom | MIT | Komponenttester | #1 |
 | @testing-library/user-event | MIT | Klick och tangenter i komponenttester | #53 |
 | dockview-react (och dockview, dockview-core) | MIT | Dockbara paneler i arbetsytan. Betalpaketet `dockview-enterprise` står i licenspolicyns förbudslista. | #55 |
+| lightweight-charts (och fancy-canvas) | Apache-2.0 | Grafer. Licensen kräver attribution och en länk till TradingView: logotypen i varje graf länkar dit, och attributionen står i hjälppanelen (HELP). Inget laddas från nätet. | #57 |
 | @playwright/test | Apache-2.0 | Röktest i webbläsare. Använder systemets Chrome (förinstallerad på GitHubs Linux-maskiner), så ingen webbläsare laddas ner. | #53 |

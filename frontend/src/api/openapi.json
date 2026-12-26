@@ -31,6 +31,25 @@
         "title": "Benchmark",
         "type": "object"
       },
+      "BenchmarkPointOut": {
+        "description": "Referensens kapitalkurva en dag, köpt till samma stängning som portföljen.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "equity": {
+            "title": "Equity",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "equity"
+        ],
+        "title": "BenchmarkPointOut",
+        "type": "object"
+      },
       "BudgetOut": {
         "description": "Förbrukning för en datakälla.",
         "properties": {
@@ -716,6 +735,14 @@
             ],
             "title": "Benchmark"
           },
+          "benchmark_equity": {
+            "description": "Referensen (t.ex. SMH) på samma dagar, startar på 1,0. Tom om den saknas.",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkPointOut"
+            },
+            "title": "Benchmark Equity",
+            "type": "array"
+          },
           "cagr": {
             "anyOf": [
               {
@@ -936,6 +963,7 @@
           "metrics",
           "warnings",
           "equity",
+          "benchmark_equity",
           "holdings",
           "trades"
         ],

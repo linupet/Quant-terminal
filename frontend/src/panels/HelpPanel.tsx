@@ -35,6 +35,14 @@ export function HelpPanel() {
           ))}
         </tbody>
       </table>
+      <h2 className="panel-heading">Tredjepartsprogramvara</h2>
+      <p className="muted">
+        Graferna använder TradingView Lightweight Charts™, Copyright © TradingView, Inc.,{' '}
+        <a className="amber" href="https://www.tradingview.com/" target="_blank" rel="noreferrer">
+          tradingview.com
+        </a>{' '}
+        (Apache-2.0). Övriga licenser finns i KOSTNAD.md i repot.
+      </p>
       <p className="muted">
         Gemener och versaler tolkas lika. GO kan utelämnas för en känd ticker:{' '}
         <span className="amber">NVDA</span> räcker.

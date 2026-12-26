@@ -303,3 +303,20 @@ def test_start_via_cli(env: dict[str, str], capsys: pytest.CaptureFixture[str]) 
     run_id = out.split("Körning ", 1)[1].split(":", 1)[0]
     assert main(["bt", "show", run_id]) == 0
     assert "data före start användes för signalerna" in capsys.readouterr().out
+
+
+def test_referensens_kapitalkurva_i_detaljen(client: TestClient, env: dict[str, str]) -> None:
+    run = client.post("/api/backtests", json=MOMENTUM).json()
+    bench = run["benchmark_equity"]
+    assert [p["day"] for p in bench] == [p["day"] for p in run["equity"]]
+    assert bench[0]["equity"] == 1.0  # köpt till samma stängning som portföljen
+    lake = DataLake(Path(env["DATA_DIR"]) / "lake")
+    smh = lake.prices(["SMH"], adjusted=True).set_index("day")["adj_close"]
+    first, last = (pd.Timestamp(bench[i]["day"]).date() for i in (0, -1))
+    assert bench[-1]["equity"] == pytest.approx(smh[last] / smh[first])
+
+
+def test_utan_referens_blir_kurvan_tom(client: TestClient) -> None:
+    run = client.post("/api/backtests", json={**MOMENTUM, "benchmark": None}).json()
+    assert run["benchmark_equity"] == []
+    assert run["metrics"]["benchmark"] is None
