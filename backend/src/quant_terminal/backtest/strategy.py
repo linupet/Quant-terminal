@@ -81,6 +81,8 @@ class Strategy(ABC):
     name: ClassVar[str]
     description: ClassVar[str]
     params: ClassVar[tuple[Param, ...]] = ()
+    # Sant om strategin kan ge negativa vikter; motorn körs då med allow_short.
+    allow_short: ClassVar[bool] = False
 
     @classmethod
     def resolve_params(cls, overrides: Mapping[str, object] | None = None) -> dict[str, ParamValue]:
@@ -148,8 +150,14 @@ def register(cls: type[Strategy]) -> type[Strategy]:
     return cls
 
 
+def _load_builtin() -> None:
+    """Registrerar de inbyggda strategierna (import med sidoeffekt)."""
+    import quant_terminal.backtest.strategies  # noqa: F401, PLC0415
+
+
 def get_strategy(name: str) -> Strategy:
     """Skapar en registrerad strategi."""
+    _load_builtin()
     try:
         return _REGISTRY[name]()
     except KeyError:
@@ -160,4 +168,5 @@ def get_strategy(name: str) -> Strategy:
 
 def list_strategies() -> list[type[Strategy]]:
     """Alla registrerade strategier, sorterade efter namn."""
+    _load_builtin()
     return [_REGISTRY[n] for n in sorted(_REGISTRY)]
