@@ -278,3 +278,26 @@ def test_cli_strategier_och_lookahead(
 def test_cli_tomt_register(env: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["bt", "list"]) == 0
     assert "Inga körningar än" in capsys.readouterr().out
+
+
+# --- Uppvärmning (#51) ---
+
+
+def test_start_via_api_borjar_handla_pa_startdagen(client: TestClient) -> None:
+    body = {**MOMENTUM, "start": "2023-11-04"}  # en lördag
+    run = client.post("/api/backtests", json=body).json()
+    assert run["warmup"] is True
+    assert run["start"] == "2023-11-04"
+    assert run["equity"][0]["day"] == "2023-11-06"
+    assert run["metrics"]["start"] == "2023-11-06"
+
+
+def test_start_via_cli(env: dict[str, str], capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["bt", "run", "momentum", "--param", "lookback=60", "--start", "2023-11-06"])
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert "Signalerna har data från 2023-01-03, handeln börjar 2023-11-06." in out
+    assert "Period: 2023-11-06 till" in out
+    run_id = out.split("Körning ", 1)[1].split(":", 1)[0]
+    assert main(["bt", "show", run_id]) == 0
+    assert "data före start användes för signalerna" in capsys.readouterr().out

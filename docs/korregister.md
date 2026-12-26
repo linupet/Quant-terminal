@@ -9,6 +9,7 @@ Varje backtest som körs sparas, så att den går att hitta, jämföra och åter
 - id (samma form som datasjöns versioner, till exempel `20261226T193500Z-3f9a1c`), tid och status (`running`, `done` eller `failed`, med felmeddelande)
 - strategi och parametrar, med standardvärdena ifyllda, plus en hash av dem
 - universum, datasjöns version (snapshot), period och referens (standard SMH)
+- `warmup`: om signalerna fick använda data före startdagen (alla körningar från #51). Äldre körningar har `false` och läses med datan klippt vid startdagen, så att de återskapas exakt som de gjordes.
 - motorinställningar: fördröjning, courtage, slippage, `max_gross` och `allow_short`
 - git-commit, en hash av strategins källkod och en hash av motorns källkod (marknadsdata, motor och nyckeltal)
 - nyckeltal, varningar (till exempel överlevnadsbias) och en SHA-256 av resultatfilerna

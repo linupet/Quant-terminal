@@ -18,6 +18,7 @@ import time
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 import numpy as np
@@ -25,7 +26,7 @@ import pandas as pd
 
 from quant_terminal.backtest.data import MarketData
 from quant_terminal.backtest.engine import EngineConfig, run_backtest
-from quant_terminal.backtest.metrics import benchmark_returns, compute_metrics
+from quant_terminal.backtest.metrics import align_benchmark, compute_metrics
 from quant_terminal.backtest.strategy import ParamValue, Strategy, StrategyError, get_strategy
 
 MAX_VARIANTS = 100_000
@@ -153,10 +154,13 @@ class SweepResult:
 _WORKER: dict[str, Any] = {}
 
 
-def _init_worker(data: MarketData, config: EngineConfig, benchmark: str | None) -> None:
+def _init_worker(
+    data: MarketData, config: EngineConfig, benchmark: str | None, start: date | None
+) -> None:
     _WORKER["data"] = data
     _WORKER["config"] = config
     _WORKER["bench"] = benchmark
+    _WORKER["start"] = start
 
 
 def _evaluate(
@@ -165,11 +169,15 @@ def _evaluate(
     data: MarketData,
     config: EngineConfig,
     bench_returns: pd.Series | None,
+    *,
+    start: date | None = None,
 ) -> dict[str, Any]:
     try:
         weights = strategy.weights(data, params)
-        result = run_backtest(data, weights, config)
-        bench = bench_returns.reindex(result.returns.index) if bench_returns is not None else None
+        result = run_backtest(data, weights, config, start=start)
+        bench = None
+        if bench_returns is not None:
+            bench = align_benchmark(bench_returns, result.returns.index)
         metrics = compute_metrics(result, bench)
     except (StrategyError, ValueError) as exc:
         return {"error": f"{type(exc).__name__}: {exc}"}
@@ -179,7 +187,7 @@ def _evaluate(
 
 def _bench_series(data: MarketData, benchmark: str | None) -> pd.Series | None:
     if benchmark and benchmark in data.close.columns:
-        return benchmark_returns(data, benchmark, data.days)
+        return data.close[benchmark].pct_change().rename(benchmark)
     return None
 
 
@@ -189,7 +197,12 @@ def _evaluate_in_worker(job: tuple[int, str, dict[str, ParamValue]]) -> tuple[in
     if "bench_returns" not in _WORKER:
         _WORKER["bench_returns"] = _bench_series(data, _WORKER["bench"])
     return index, _evaluate(
-        get_strategy(name), params, data, _WORKER["config"], _WORKER["bench_returns"]
+        get_strategy(name),
+        params,
+        data,
+        _WORKER["config"],
+        _WORKER["bench_returns"],
+        start=_WORKER["start"],
     )
 
 
@@ -207,6 +220,7 @@ def run_sweep(
     benchmark: str | None = "SMH",
     workers: int | None = None,
     strategy: Strategy | None = None,
+    start: date | None = None,
 ) -> SweepResult:
     """Kör alla varianter. `workers=1` kör i den egna processen (krävs för strategier
     som inte är registrerade, till exempel i tester)."""
@@ -226,7 +240,7 @@ def run_sweep(
     if workers == 1:
         bench = _bench_series(data, benchmark)
         for i, params in enumerate(variants):
-            results[i] = _evaluate(strategy, params, data, config, bench)
+            results[i] = _evaluate(strategy, params, data, config, bench, start=start)
     else:
         # spawn i stället för fork: fork i en process med trådar (DuckDB, Arrow) kan låsa sig.
         ctx = multiprocessing.get_context("spawn")
@@ -236,7 +250,7 @@ def run_sweep(
             max_workers=workers,
             mp_context=ctx,
             initializer=_init_worker,
-            initargs=(data, config, benchmark),
+            initargs=(data, config, benchmark, start),
         ) as pool:
             for i, row in pool.map(_evaluate_in_worker, jobs, chunksize=chunk):
                 results[i] = row

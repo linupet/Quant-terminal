@@ -255,3 +255,23 @@ def test_konfiguration_bevaras() -> None:
     config = replace(EngineConfig(), delay_days=2)
     result = run_sweep("momentum", {"top_n": [1]}, market(), config=config, workers=1)
     assert result.config.delay_days == 2
+
+
+def test_svep_med_start_stammer_med_enskild_korning() -> None:
+    data = market()
+    start = data.days[200].date()
+    result = run_sweep("momentum", GRID, data, workers=1, start=start)
+    row = result.table.iloc[5]
+    _, run_result, metrics = execute(RunSpec("momentum", row["params"], start=start), data)
+    assert run_result.equity.index[0] == data.days[200]
+    assert row["days"] == metrics.days
+    assert row["sharpe"] == pytest.approx(metrics.sharpe, rel=1e-12)
+    assert row["beta"] == pytest.approx(metrics.beta, rel=1e-12)
+
+
+def test_svep_med_start_parallellt() -> None:
+    data = market()
+    start = data.days[200].date()
+    serial = run_sweep("momentum", GRID, data, workers=1, start=start)
+    parallel = run_sweep("momentum", GRID, data, workers=2, start=start)
+    pd.testing.assert_frame_equal(serial.table, parallel.table)

@@ -85,6 +85,8 @@ def _run(args: argparse.Namespace) -> int:
         outcome = registry.run(spec, data)
         print(f"Körning {outcome.run_id}: {spec.strategy} på {data.snapshot}")
         print("Parametrar: " + ", ".join(f"{k}={v}" for k, v in outcome.spec.params.items()))
+        if spec.start:
+            print(f"Signalerna har data från {data.days[0].date()}, handeln börjar {spec.start}.")
         for line in format_metrics(outcome.metrics.to_dict()):
             print(line)
         for warning in data.warnings:
@@ -126,6 +128,11 @@ def _show(args: argparse.Namespace) -> int:
         print(f"Data:       {run.universe}, version {run.snapshot}")
         period = f"{run.start or 'början'} till {run.end or 'slutet'}"
         print(f"Period:     {period}")
+        if run.start:
+            note = (
+                "data före start användes för signalerna" if run.warmup else "data klippt vid start"
+            )
+            print(f"            ({note})")
         print(
             f"Motor:      handel {c['delay_days']} dag efter signal, "
             + f"courtage {c['commission_bps']:g} bp, slippage {c['slippage_bps']:g} bp, "
@@ -189,6 +196,7 @@ def _sweep(args: argparse.Namespace) -> int:
             config=spec.config,
             benchmark=spec.benchmark,
             workers=args.workers,
+            start=spec.trading_start,
         )
         sweep = registry.record_sweep(
             result, universe=spec.universe, start=spec.start, end=spec.end

@@ -1,4 +1,5 @@
 import time
+from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -258,3 +259,78 @@ def test_utslagen_portfolj_ar_fel() -> None:
     config = EngineConfig(allow_short=True, costs=Costs(0, 0))
     with pytest.raises(BacktestError, match="värde gick till noll"):
         run_backtest(data, target(data, {0: {"A": -1.0}}), config)
+
+
+# --- Startdag med uppvärmning (#51) ---
+
+
+def test_start_pa_helgdag_borjar_forsta_handelsdagen_efter() -> None:
+    data = market({"A": [100.0, 101.0, 102.0, 103.0, 104.0, 105.0, 106.0]})
+    # Dagarna är 5-9 januari och 12-13 januari 2026. Lördag 10 januari är ingen handelsdag.
+    result = run_backtest(data, target(data, {0: {"A": 1.0}}), NO_COSTS, start=date(2026, 1, 10))
+    assert result.equity.index[0] == pd.Timestamp("2026-01-12")
+    assert result.turnover.iloc[0] == 1.0  # köpet sker på startdagen
+    assert result.returns.iloc[1] == pytest.approx(106.0 / 105.0 - 1)
+
+
+def test_senaste_beslutet_fore_start_handlas_pa_startdagen() -> None:
+    data = market({"A": [1.0] * 8, "B": [1.0] * 8})
+    t = target(data, {0: {"A": 1.0}, 2: {"B": 1.0}, 5: {"A": 0.5, "B": 0.5}})
+    result = run_backtest(data, t, NO_COSTS, start=data.days[4].date())
+    assert result.weights.index[0] == data.days[4]
+    assert result.weights.iloc[0].tolist() == [0.0, 1.0]  # beslutet från dag 2, inte dag 0
+    assert result.weights.loc[data.days[6]].tolist() == [0.5, 0.5]  # beslutet dag 5 handlas dag 6
+    assert result.trades["day"].min() == data.days[4]
+
+
+def test_beslut_som_handlas_exakt_pa_startdagen_vinner() -> None:
+    data = market({"A": [1.0] * 6, "B": [1.0] * 6})
+    t = target(data, {0: {"A": 1.0}, 2: {"B": 1.0}})
+    result = run_backtest(data, t, NO_COSTS, start=data.days[3].date())
+    assert result.weights.iloc[0].tolist() == [0.0, 1.0]
+
+
+def test_start_fore_all_data_ar_som_utan_start() -> None:
+    data = market({"A": [100.0, 101.0, 99.0, 103.0]})
+    t = target(data, {0: {"A": 1.0}})
+    with_start = run_backtest(data, t, start=date(2000, 1, 1))
+    without = run_backtest(data, t)
+    pd.testing.assert_series_equal(with_start.returns, without.returns)
+
+
+def test_start_efter_all_data_ar_fel() -> None:
+    data = market({"A": [1.0, 1.0, 1.0]})
+    with pytest.raises(BacktestError, match="efter sista dagen"):
+        run_backtest(data, target(data, {0: {"A": 1.0}}), start=date(2030, 1, 1))
+
+
+def test_inga_beslut_alls_med_start() -> None:
+    data = market({"A": [1.0] * 5})
+    empty = target(data, {}).iloc[0:0]
+    with pytest.raises(BacktestError, match="inga målvikter"):
+        run_backtest(data, empty, start=data.days[2].date())
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_start_ar_samma_som_att_flytta_senaste_beslutet(seed: int) -> None:
+    """Med start ska resultatet bli exakt som den vanliga motorn, när det senaste beslutet
+    före start flyttas till dagen som handlas på startdagen."""
+    rng = np.random.default_rng(100 + seed)
+    n_days, n, delay = 120, 4, int(rng.integers(1, 3))
+    prices = 50 * np.cumprod(1 + rng.normal(0.0003, 0.02, (n_days, n)), axis=0)
+    data = market({f"T{j}": list(prices[:, j]) for j in range(n)})
+    rows = {}
+    for i in sorted(rng.choice(n_days - delay, size=12, replace=False)):
+        w = rng.uniform(0, 1, n) * (rng.random(n) < 0.7)
+        rows[int(i)] = {f"T{j}": float(x) for j, x in enumerate(w / max(w.sum(), 1e-9) * 0.9)}
+    s = int(rng.integers(30, 90))
+    config = EngineConfig(delay_days=delay)
+    result = run_backtest(data, target(data, rows), config, start=data.days[s].date())
+
+    before = [i for i in rows if i + delay < s]
+    moved = {i: w for i, w in rows.items() if i + delay >= s}
+    if before and s not in [i + delay for i in moved]:
+        moved[s - delay] = rows[max(before)]
+    expected = run_backtest(data, target(data, dict(sorted(moved.items()))), config)
+    pd.testing.assert_series_equal(result.returns, expected.returns)
+    pd.testing.assert_frame_equal(result.weights, expected.weights)

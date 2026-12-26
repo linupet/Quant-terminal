@@ -232,3 +232,40 @@ def test_kors_i_motorn(name: str, params: dict[str, object]) -> None:
     result = run_backtest(data, w, EngineConfig(allow_short=strategy.allow_short))
     assert np.isfinite(result.returns).all()
     assert result.turnover.sum() > 0
+
+
+# --- Uppvärmning: handeln börjar vid start, signalerna har äldre data (#51) ---
+
+
+def test_momentum_handlar_fran_startdagen_med_uppvarmning() -> None:
+    data = random_market(seed=4)
+    start = data.days[250]  # mitt i en månad, långt efter att 60 dagars historik finns
+    w = SectorMomentum().weights(data, {"lookback": 60, "skip": 5, "top_n": 2})
+    result = run_backtest(data, w, start=start.date())
+    assert result.equity.index[0] == start
+    assert result.turnover.iloc[0] == pytest.approx(
+        1.0
+    )  # köper direkt, väntar inte på månadsskiftet
+
+
+def test_relativ_styrka_ligger_inte_i_kassa_efter_start() -> None:
+    n = len(DAYS)
+    spy = np.full(n, 100.0)
+    smh = 100 * 1.002 ** np.arange(n)  # i positiv trend hela tiden: en enda signal
+    data = market({"SMH": smh, "SPY": spy, "A": spy}, ["A"], ["SMH", "SPY"])
+    w = RelativeStrength().weights(data, {"sma_days": 20})
+    assert len(w) == 1
+    result = run_backtest(data, w, start=DAYS[300].date())
+    assert (result.weights["SMH"] == 1.0).all()
+
+
+def test_resultat_fore_en_dag_beror_inte_pa_senare_data() -> None:
+    data = random_market(seed=5)
+    cut = data.days[320]
+    params = {"lookback": 60, "skip": 5, "top_n": 2}
+    full = run_backtest(data, SectorMomentum().weights(data, params), start=data.days[200].date())
+    short_data = data.truncate(cut)
+    short = run_backtest(
+        short_data, SectorMomentum().weights(short_data, params), start=data.days[200].date()
+    )
+    pd.testing.assert_series_equal(full.returns.loc[:cut], short.returns, check_freq=False)

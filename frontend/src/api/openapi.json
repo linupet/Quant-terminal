@@ -898,6 +898,11 @@
             "title": "Universe",
             "type": "string"
           },
+          "warmup": {
+            "description": "Signalerna fick använda data före start",
+            "title": "Warmup",
+            "type": "boolean"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -922,6 +927,7 @@
           "finished_at",
           "start",
           "end",
+          "warmup",
           "benchmark",
           "engine_config",
           "git_commit",
@@ -1044,6 +1050,7 @@
                 "type": "null"
               }
             ],
+            "description": "Första handelsdag. Äldre data används för signalerna.",
             "title": "Start"
           },
           "strategy": {

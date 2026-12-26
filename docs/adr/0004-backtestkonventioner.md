@@ -26,7 +26,9 @@ Små och ofta outtalade val i en backtest kan ändra resultatet mer än själva 
 
 8. **Exponering.** Summan av absoluta vikter får inte överstiga `max_gross`, som standard 1,0 (fullt investerad utan belåning). Negativa vikter, alltså blankning, är tillåtna bara om `allow_short` är satt.
 
-9. **Överlevnadsbias.** Universumet bygger på dagens beståndsdelar i SMH och SOXX. Varje resultat bär en varning om det tills historiska beståndsdelar finns (ADR-0002).
+9. **Startdag och uppvärmning** (tillagt i #51). En startdag anger när handeln börjar, inte vilken data strategin får se. Signalerna får använda all data före startdagen, så att till exempel ett års momentum eller ett glidande medelvärde på 200 dagar finns från första dagen. På första handelsdagen från och med startdagen tar portföljen det senaste beslut som fattats före den. Kapitalkurva och nyckeltal börjar den dagen, och referensen räknas från samma stängning som portföljens första köp. Körningar gjorda före #51 klippte datan vid startdagen och återskapas fortfarande så (kolumnen `warmup` i registret).
+
+10. **Överlevnadsbias.** Universumet bygger på dagens beståndsdelar i SMH och SOXX. Varje resultat bär en varning om det tills historiska beståndsdelar finns (ADR-0002).
 
 ## Alternativ som övervägdes
 

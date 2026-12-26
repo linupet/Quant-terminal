@@ -85,11 +85,23 @@ def rolling_sharpe(returns: pd.Series, window: int = 126) -> pd.Series:
 
 
 def benchmark_returns(data: MarketData, ticker: str, index: pd.DatetimeIndex) -> pd.Series:
-    """Referensens dagliga avkastning på körningens dagar (justerade priser)."""
+    """Referensens dagliga avkastning på körningens dagar (justerade priser).
+
+    Referensen köps till samma stängning som portföljens första handel, så första
+    dagen i `index` får avkastningen 0, precis som portföljen.
+    """
     if ticker not in data.close.columns:
         msg = f"referensen {ticker} finns inte i datan"
         raise ValueError(msg)
-    return data.close[ticker].pct_change().reindex(index).rename(ticker)
+    return align_benchmark(data.close[ticker].pct_change().rename(ticker), index)
+
+
+def align_benchmark(full: pd.Series, index: pd.DatetimeIndex) -> pd.Series:
+    """Referensens avkastning på körningens dagar, med 0 första dagen."""
+    aligned = full.reindex(index)
+    if len(aligned):
+        aligned.iloc[0] = 0.0
+    return aligned
 
 
 def compute_metrics(result: BacktestResult, benchmark: pd.Series | None = None) -> Metrics:

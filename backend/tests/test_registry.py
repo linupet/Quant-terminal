@@ -12,11 +12,11 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import Engine, inspect
+from sqlalchemy import Engine, inspect, text
 
 from quant_terminal.backtest import runner
 from quant_terminal.backtest.engine import BacktestError, Costs, EngineConfig
-from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data
+from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
 from quant_terminal.backtest.runner import RunSpec, params_hash
 from quant_terminal.data.lake import DataLake
 from quant_terminal.data.models import DailyBar
@@ -256,8 +256,6 @@ def test_korning_aterskapas_byte_for_byte(
     spec = replace(SPEC, start=date(2024, 3, 1), config=EngineConfig(costs=Costs(2.0, 7.5)))
     outcome = registry.run(spec, load_data(spec, lake, universe_dir))
     # Ladda om datan från registrets uppgifter, som en senare session skulle göra.
-    from quant_terminal.backtest.registry import spec_from_run  # noqa: PLC0415
-
     saved = spec_from_run(registry.get(outcome.run_id))
     assert saved.start == date(2024, 3, 1)
     assert saved.config.costs == Costs(2.0, 7.5)
@@ -319,3 +317,64 @@ def test_git_commit_lokalt(monkeypatch: pytest.MonkeyPatch) -> None:
     assert runner.detect_git_commit("fast") == "fast"
     commit = runner.detect_git_commit(None)
     assert commit is None or len(commit) == 40
+
+
+# --- Uppvärmning (#51) ---
+
+
+def test_ny_korning_far_uppvarmning(
+    registry: RunRegistry, lake: DataLake, universe_dir: Path
+) -> None:
+    spec = replace(SPEC, start=date(2024, 6, 3))
+    data = load_data(spec, lake, universe_dir)
+    assert data.days[0] == pd.Timestamp("2024-01-02")  # all historik läses
+    outcome = registry.run(spec, data)
+    run = registry.get(outcome.run_id)
+    assert run.warmup is True
+    assert outcome.result.equity.index[0] == pd.Timestamp("2024-06-03")
+    report = registry.reproduce(outcome.run_id, load_data(spec_from_run(run), lake, universe_dir))
+    assert report.identical, report.format()
+
+
+def test_aldre_korning_utan_uppvarmning_aterskapas_som_den_gjordes(
+    registry: RunRegistry, lake: DataLake, universe_dir: Path
+) -> None:
+    spec = replace(SPEC, start=date(2024, 6, 3), warmup=False)
+    data = load_data(spec, lake, universe_dir)
+    assert data.days[0] == pd.Timestamp("2024-06-03")  # klippt vid start, som före #51
+    outcome = registry.run(spec, data)
+    run = registry.get(outcome.run_id)
+    assert run.warmup is False
+    assert outcome.result.equity.index[0] > pd.Timestamp("2024-08-01")  # väntar på historik
+    saved = spec_from_run(run)
+    assert saved.warmup is False
+    report = registry.reproduce(outcome.run_id, load_data(saved, lake, universe_dir))
+    assert report.identical, report.format()
+
+
+def test_migrering_0003_markerar_befintliga_rader(tmp_path: Path) -> None:
+    url = PG_URL or f"sqlite:///{tmp_path / 'm.sqlite'}"
+    cfg = alembic_config(url)
+    if PG_URL:
+        command.downgrade(cfg, "base")
+    command.upgrade(cfg, "0002")
+    engine = make_engine(url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "insert into runs (id, created_at, status, strategy, params, params_hash, "
+                    "universe, snapshot, engine_config, code_hash, engine_hash, warnings) values "
+                    "('gammal', '2026-12-26 00:00:00+00:00', 'done', 'momentum', '{}', 'h', "
+                    "'u', 's', '{}', 'c', 'e', '[]')"
+                )
+            )
+        command.upgrade(cfg, "head")
+        with engine.connect() as conn:
+            warmup = conn.execute(text("select warmup from runs where id = 'gammal'")).scalar()
+        assert warmup in (False, 0)  # SQLite lagrar booleska värden som 0 och 1
+        command.downgrade(cfg, "0002")
+        assert "warmup" not in {c["name"] for c in inspect(engine).get_columns("runs")}
+        command.upgrade(cfg, "head")
+    finally:
+        engine.dispose()

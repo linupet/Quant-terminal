@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     Date,
     DateTime,
     Float,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -73,6 +75,8 @@ class Run(Base):
     end: Mapped[date | None] = mapped_column(Date)
     engine_config: Mapped[dict[str, Any]] = mapped_column(Json)
     benchmark: Mapped[str | None] = mapped_column(String(16))
+    # Signalerna fick data före start (#51). False för äldre körningar.
+    warmup: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
     git_commit: Mapped[str | None] = mapped_column(String(64))
     code_hash: Mapped[str] = mapped_column(String(64))
@@ -113,6 +117,7 @@ class Sweep(Base):
     snapshot: Mapped[str] = mapped_column(String(64))
     start: Mapped[date | None] = mapped_column(Date)
     end: Mapped[date | None] = mapped_column(Date)
+    warmup: Mapped[bool] = mapped_column(Boolean, server_default=false())
     engine_config: Mapped[dict[str, Any]] = mapped_column(Json)
     benchmark: Mapped[str | None] = mapped_column(String(16))
     variants: Mapped[int] = mapped_column(Integer)
