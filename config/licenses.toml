@@ -60,4 +60,5 @@ node = [
   "highcharts-*",
   "charting_library",
   "@tradingview/charting_library",
+  "dockview-enterprise",
 ]

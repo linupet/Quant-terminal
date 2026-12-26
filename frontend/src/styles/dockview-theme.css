@@ -1,0 +1,44 @@
+/* Dockview i terminalens färger. Bygger på dockview-theme-dark och byter ut färgerna. */
+.dockview-theme-dark.qt-dockview {
+  --dv-group-view-background-color: var(--bg-panel);
+  --dv-tabs-and-actions-container-background-color: var(--bg);
+  --dv-tabs-and-actions-container-height: 22px;
+  --dv-tabs-and-actions-container-font-size: var(--font-size-small);
+  --dv-activegroup-visiblepanel-tab-background-color: var(--bg-panel);
+  --dv-activegroup-visiblepanel-tab-color: var(--amber);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--bg);
+  --dv-activegroup-hiddenpanel-tab-color: var(--text-muted);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--bg-panel);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--bg);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-dim);
+  --dv-tab-divider-color: var(--line);
+  --dv-separator-border: var(--line);
+  --dv-paneview-header-border-color: var(--line);
+  --dv-sash-color: var(--line);
+  --dv-active-sash-color: var(--amber-dim);
+  --dv-drag-over-background-color: rgba(255, 176, 0, 0.15);
+  --dv-drag-over-border-color: var(--amber);
+  --dv-icon-hover-background-color: var(--bg-hover);
+  --dv-scrollbar-background-color: var(--line-strong);
+  --dv-context-menu-background-color: var(--bg-raised);
+  --dv-context-menu-color: var(--text);
+  --dv-tab-font-size: var(--font-size-small);
+  font-family: var(--font-mono);
+}
+
+.qt-dockview .dv-tab {
+  letter-spacing: 0.04em;
+  padding: 0 var(--space-3);
+}
+
+.dock-host {
+  position: absolute;
+  inset: 0;
+}
+
+.panel {
+  height: 100%;
+  overflow: auto;
+  background: var(--bg-panel);
+}

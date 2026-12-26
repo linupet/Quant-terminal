@@ -103,3 +103,18 @@
 .notice code {
   color: var(--amber);
 }
+
+.tool-button {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--text-muted);
+  padding: 0 var(--space-3);
+  height: 18px;
+  font-size: var(--font-size-small);
+  cursor: pointer;
+}
+
+.tool-button:hover {
+  color: var(--amber);
+  border-color: var(--amber-dim);
+}
