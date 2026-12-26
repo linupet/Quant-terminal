@@ -9,6 +9,11 @@ import type {
   SnapshotOut,
   StatusOut,
   StrategyOut,
+  StrategySourceOut,
+  SweepDetailOut,
+  SweepJobOut,
+  SweepRequest,
+  SweepSummaryOut,
   Universe,
 } from './schema'
 
@@ -99,6 +104,12 @@ export function createApi(fetchFn: typeof fetch = globalFetch, baseUrl = '') {
       get<RunSummaryOut[]>('/api/backtests', opts),
     backtest: (id: string) => get<RunDetailOut>(`/api/backtests/${encodeURIComponent(id)}`),
     runBacktest: (request: RunRequest) => post<RunDetailOut>('/api/backtests', request),
+    strategySource: (name: string) =>
+      get<StrategySourceOut>(`/api/backtests/strategies/${encodeURIComponent(name)}/source`),
+    startSweep: (request: SweepRequest) => post<SweepJobOut>('/api/sweeps', request),
+    sweepJob: (id: string) => get<SweepJobOut>(`/api/sweeps/jobs/${encodeURIComponent(id)}`),
+    sweeps: (limit = 50) => get<SweepSummaryOut[]>('/api/sweeps', { limit }),
+    sweep: (id: string) => get<SweepDetailOut>(`/api/sweeps/${encodeURIComponent(id)}`),
   }
 }
 

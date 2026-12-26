@@ -165,3 +165,35 @@ test('en backtest från terminalen hamnar i registret', async ({ page, request }
     page.locator('.grid-panel').getByText('lookback=252 skip=21 top_n=3').first(),
   ).toBeVisible()
 })
+
+test('strategilabbet visar källkoden och kör ett svep i realtid', async ({ page, request }) => {
+  const status = await (await request.get('/api/data/status')).json()
+  const foreign: string[] = []
+  page.on('request', (req) => {
+    const host = new URL(req.url()).hostname
+    if (!['127.0.0.1', 'localhost'].includes(host)) foreign.push(req.url())
+  })
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.keyboard.press('/')
+  const input = page.getByLabel('Kommando')
+  await input.fill('LAB momentum')
+  await input.press('Enter')
+  const lab = page.locator('.lab')
+  // Monaco är paketerad med appen: källkoden visas utan anrop till andra värdar.
+  await expect(lab.locator('.lab-source .monaco-editor')).toBeVisible()
+  await expect(lab.locator('.lab-source .view-lines')).toContainText('class SectorMomentum')
+  await expect(lab.getByText('9 varianter')).toBeVisible()
+  await lab.getByRole('button', { name: 'KÖR SVEP' }).click()
+  if (status.current === null) {
+    await expect(lab.getByRole('alert')).toContainText('qt data sync')
+  } else {
+    // Förloppet kommer över WebSocket, sedan visas resultattabellen.
+    await expect(lab.getByText(/9 varianter · .* s · \d+ processer/)).toBeVisible({
+      timeout: 60_000,
+    })
+    await expect(lab.locator('.lab-results .ag-row')).toHaveCount(9)
+  }
+  expect(foreign, 'anrop till andra värdar').toEqual([])
+})

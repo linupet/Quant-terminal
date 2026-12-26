@@ -11,6 +11,8 @@ from quant_terminal import __version__
 from quant_terminal.api.backtest_routes import router as backtest_router
 from quant_terminal.api.data_routes import router as data_router
 from quant_terminal.api.security import LocalOnlyMiddleware
+from quant_terminal.api.sweep_routes import SweepJobs
+from quant_terminal.api.sweep_routes import router as sweep_router
 from quant_terminal.settings import Settings, get_settings
 
 
@@ -38,6 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(LocalOnlyMiddleware, allowed_hosts=settings.allowed_hosts)
     app.include_router(data_router)
     app.include_router(backtest_router)
+    app.include_router(sweep_router)
+    app.state.sweep_jobs = SweepJobs()
 
     @app.get("/health")
     def health() -> Health:

@@ -13,9 +13,16 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      // WebSocket för svep i realtid (#60). Måste stå före '/api'.
+      '/api/ws': { ...proxy, ws: true },
       '/api': proxy,
       '/health': proxy,
     },
+  },
+  build: {
+    // Terminalen körs lokalt och laddas aldrig över internet. Labbet (Monaco) är en egen
+    // fil som bara laddas när det öppnas. Gränsen höjs så att varningen bara gäller verkliga fel.
+    chunkSizeWarningLimit: 3000,
   },
   test: {
     environment: 'jsdom',

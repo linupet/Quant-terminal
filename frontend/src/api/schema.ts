@@ -263,6 +263,89 @@ export type StrategyOut = {
   params: ParamOut[];
 };
 
+/** Källkoden för en strategi, så att man ser exakt vad som körs. */
+export type StrategySourceOut = {
+  name: string;
+  module: string;
+  path: string;
+  code_hash: string;
+  source: string;
+};
+
+/** Ett sparat svep med hela resultattabellen. */
+export type SweepDetailOut = {
+  id: string;
+  created_at: string;
+  strategy: string;
+  snapshot: string;
+  variants: number;
+  failed: number;
+  seconds: number;
+  workers: number;
+  variants_tested_total: number;
+  best: Record<string, unknown> | null;
+  warnings: string[];
+  grid: Record<string, unknown>;
+  engine_config: Record<string, unknown>;
+  start: string | null;
+  end: string | null;
+  rows: SweepRowOut[];
+};
+
+/** Ett svep som körs eller har körts. */
+export type SweepJobOut = {
+  id: string;
+  strategy: string;
+  status: string;
+  done: number;
+  total: number;
+  started_at: string;
+  finished_at: string | null;
+  sweep_id: string | null;
+  error: string | null;
+};
+
+/** Ett svep: rutnät av parametrar plus fasta parametrar och motorinställningar. */
+export type SweepRequest = {
+  strategy: string;
+  grid: Record<string, (number | boolean | string)[]>;
+  params?: Record<string, number | boolean | string>;
+  universe?: string;
+  snapshot?: string | null;
+  start?: string | null;
+  end?: string | null;
+  delay_days?: number;
+  commission_bps?: number;
+  slippage_bps?: number;
+  max_gross?: number;
+  allow_short?: boolean;
+  benchmark?: string | null;
+  workers?: number | null;
+};
+
+/** En variant i resultattabellen. Odefinierade nyckeltal är null. */
+export type SweepRowOut = {
+  variant: number;
+  params: Record<string, number | boolean | string>;
+  metrics: Record<string, number | null>;
+  error: string | null;
+};
+
+/** Ett sparat svep. */
+export type SweepSummaryOut = {
+  id: string;
+  created_at: string;
+  strategy: string;
+  snapshot: string;
+  variants: number;
+  failed: number;
+  seconds: number;
+  workers: number;
+  variants_tested_total: number;
+  best: Record<string, unknown> | null;
+  warnings: string[];
+};
+
 /** Senaste synken. */
 export type SyncStatusOut = {
   started_at: string;
