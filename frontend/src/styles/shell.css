@@ -17,6 +17,9 @@
 }
 
 .topbar {
+  position: relative;
+  z-index: 10; /* förslagslistan ska ligga över panelerna */
+  overflow: visible;
   border-bottom: 1px solid var(--line);
 }
 
@@ -49,6 +52,7 @@
 
 .workspace {
   position: relative;
+  isolation: isolate; /* Dockviews z-index stannar inne i arbetsytan, under toppfältet */
   min-height: 0;
   overflow: hidden;
 }
@@ -117,4 +121,104 @@
 .tool-button:hover {
   color: var(--amber);
   border-color: var(--amber-dim);
+}
+
+/* Kommandofältet */
+.command {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  max-width: 900px;
+}
+
+.command-prompt {
+  color: var(--amber);
+}
+
+.command-input {
+  flex: 0 1 420px;
+  min-width: 160px;
+  height: 18px;
+  padding: 0 var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  color: var(--amber);
+  text-transform: uppercase;
+}
+
+.command-input::placeholder {
+  color: var(--text-dim);
+  text-transform: none;
+}
+
+.command-input:focus {
+  border-color: var(--amber);
+  outline: none;
+}
+
+.command-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-small);
+}
+
+.command-suggestions {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 14px;
+  z-index: 1000;
+  min-width: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+}
+
+.command-suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+}
+
+.command-suggestions li:hover,
+.command-suggestions li.selected {
+  background: var(--bg-selected);
+}
+
+/* Paneler: rubriker och hjälptabeller */
+.panel-heading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-size);
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.help {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.help-table {
+  border-collapse: collapse;
+}
+
+.help-table td {
+  padding: var(--space-1) var(--space-4) var(--space-1) 0;
+  vertical-align: top;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 100%;
+}
+
+.topbar-controls .command {
+  flex: 1;
 }

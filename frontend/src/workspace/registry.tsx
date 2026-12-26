@@ -1,5 +1,6 @@
 import type { IDockviewPanelProps } from 'dockview-react'
 import type { FunctionComponent } from 'react'
+import { HelpPanel } from '../panels/HelpPanel'
 import { Placeholder } from '../panels/Placeholder'
 import { ErrorBoundary } from '../shell/ErrorBoundary'
 import type { PanelKind, PanelParams } from './types'
@@ -35,7 +36,23 @@ export const PANELS: Registry = {
   },
   help: {
     title: () => 'HJÄLP',
-    component: () => <Placeholder title="Hjälp" issue={56} />,
+    component: HelpPanel,
+  },
+  backtest: {
+    title: (p) => (p.strategy ? `NY BACKTEST ${p.strategy.toUpperCase()}` : 'NY BACKTEST'),
+    component: ({ params }) => (
+      <Placeholder title="Ny backtest" issue={59}>
+        {params.strategy && <p>Strategi: {params.strategy}</p>}
+      </Placeholder>
+    ),
+  },
+  lab: {
+    title: () => 'LABB',
+    component: ({ params }) => (
+      <Placeholder title="Strategilabb" issue={60}>
+        {params.strategy && <p>Strategi: {params.strategy}</p>}
+      </Placeholder>
+    ),
   },
 }
 

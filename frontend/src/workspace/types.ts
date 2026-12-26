@@ -7,11 +7,13 @@ export type PanelParams = {
   runs: Record<string, never>
   status: Record<string, never>
   help: Record<string, never>
+  backtest: { strategy?: string }
+  lab: { strategy?: string }
 }
 
 export type PanelKind = keyof PanelParams
 
-/** Öppna en panel. Finns den redan blir den aktiv i stället för att öppnas igen. */
+/** Öppna en panel. Finns den redan blir den aktiv (med nya parametrar) i stället för att öppnas igen. */
 export type OpenPanel = <K extends PanelKind>(kind: K, params?: PanelParams[K]) => void
 
 export type WorkspaceApi = {
