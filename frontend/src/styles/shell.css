@@ -1,0 +1,105 @@
+.shell {
+  display: grid;
+  grid-template-rows: var(--bar-height) 1fr var(--bar-height);
+  height: 100%;
+  overflow: hidden;
+}
+
+.topbar,
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-3);
+  background: var(--bg-panel);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.topbar {
+  border-bottom: 1px solid var(--line);
+}
+
+.statusbar {
+  border-top: 1px solid var(--line);
+  font-size: var(--font-size-small);
+}
+
+.brand {
+  color: var(--bg);
+  background: var(--amber);
+  padding: 0 var(--space-3);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.topbar-slot {
+  flex: 1;
+  min-width: 0;
+}
+
+.clock {
+  color: var(--text-muted);
+}
+
+.clock b {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.workspace {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.status-item {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.status-label {
+  color: var(--text-dim);
+}
+
+.status-spacer {
+  flex: 1;
+}
+
+.status-ok {
+  color: var(--up);
+}
+
+.status-warn {
+  color: var(--warn);
+}
+
+.status-error {
+  color: var(--down);
+}
+
+.notice {
+  padding: var(--space-4);
+  color: var(--text-muted);
+}
+
+.notice-error {
+  border-left: 2px solid var(--down);
+  color: var(--text);
+}
+
+.notice h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size);
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.notice p {
+  margin: var(--space-2) 0;
+}
+
+.notice code {
+  color: var(--amber);
+}

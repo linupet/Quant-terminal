@@ -101,3 +101,5 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | prettier | MIT | Kodstil | #1 |
 | vitest, jsdom | MIT | Tester | #1 |
 | @testing-library/react, @testing-library/jest-dom | MIT | Komponenttester | #1 |
+| @testing-library/user-event | MIT | Klick och tangenter i komponenttester | #53 |
+| @playwright/test | Apache-2.0 | Röktest i webbläsare. Använder systemets Chrome (förinstallerad på GitHubs Linux-maskiner), så ingen webbläsare laddas ner. | #53 |

@@ -1,0 +1,96 @@
+/*
+ * Designsystem för terminalen. Alla färger, avstånd och typsnitt kommer härifrån.
+ * Typsnitten är systemets egna (inget laddas från nätet). Kontrasten för textfärgerna
+ * mot bakgrunderna kontrolleras av src/styles/theme.test.ts.
+ */
+:root {
+  /* Bakgrunder, från mörkast till ljusast */
+  --bg: #000000;
+  --bg-panel: #0a0a0a;
+  --bg-raised: #141414;
+  --bg-hover: #1e1e1e;
+  --bg-selected: #2a2110;
+
+  /* Linjer */
+  --line: #262626;
+  --line-strong: #3a3a3a;
+
+  /* Text */
+  --text: #e6e6e6;
+  --text-muted: #9a9a9a;
+  --text-dim: #7a7a7a;
+
+  /* Accent och signalfärger */
+  --amber: #ffb000;
+  --amber-dim: #c98a00;
+  --up: #3ddc84;
+  --down: #ff5c5c;
+  --info: #6cb6ff;
+  --warn: #ffd166;
+
+  /* Typsnitt och täthet */
+  --font-mono:
+    'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Consolas, 'Liberation Mono', monospace;
+  --font-size: 12px;
+  --font-size-small: 11px;
+  --line-height: 1.35;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --bar-height: 26px;
+  --radius: 0;
+
+  color-scheme: dark;
+  font-family: var(--font-mono);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  color: var(--text);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: 0;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--bg);
+}
+
+.up {
+  color: var(--up);
+}
+
+.down {
+  color: var(--down);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.amber {
+  color: var(--amber);
+}

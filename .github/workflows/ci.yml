@@ -168,6 +168,19 @@ jobs:
           test "$code" = "422"
           grep -q "okända parametrar topn" /tmp/bt.json
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Röktest i webbläsare (Playwright med systemets Chrome, #53)
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8080
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run e2e
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 
