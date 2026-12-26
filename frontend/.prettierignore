@@ -3,3 +3,5 @@ node_modules
 pnpm-lock.yaml
 src/api/schema.ts
 src/api/openapi.json
+test-results
+playwright-report

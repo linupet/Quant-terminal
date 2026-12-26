@@ -34,7 +34,10 @@ function detailMessage(body: unknown, status: number): string {
   return `HTTP ${status}`
 }
 
-export function createApi(fetchFn: typeof fetch = fetch, baseUrl = '') {
+// fetch slås upp vid varje anrop, så att den går att byta ut (tester, polyfill).
+const globalFetch: typeof fetch = (input, init) => fetch(input, init)
+
+export function createApi(fetchFn: typeof fetch = globalFetch, baseUrl = '') {
   async function parse<T>(response: Response): Promise<T> {
     const body: unknown = await response.json().catch(() => null)
     if (!response.ok) throw new ApiError(response.status, detailMessage(body, response.status))

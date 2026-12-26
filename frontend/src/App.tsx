@@ -1,15 +1,17 @@
-import './index.css'
+import './styles/theme.css'
+import './styles/shell.css'
+import { ErrorBoundary } from './shell/ErrorBoundary'
+import { Shell } from './shell/Shell'
 
 export default function App() {
   return (
-    <main className="terminal">
-      <header className="terminal-header">
-        <span className="brand">QUANT TERMINAL</span>
-        <span className="status">FAS 0 · GRUND</span>
-      </header>
-      <section className="terminal-body">
-        <p>Terminalen byggs i Fas 3. Följ arbetet i repots milstolpar.</p>
-      </section>
-    </main>
+    <Shell>
+      <ErrorBoundary title="Arbetsytan">
+        <div className="notice">
+          <h2>Arbetsytan</h2>
+          <p>Paneler, grafer och kommandofältet kommer i nästa steg av Fas 3.</p>
+        </div>
+      </ErrorBoundary>
+    </Shell>
   )
 }
