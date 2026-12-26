@@ -194,11 +194,8 @@ def _evaluate_in_worker(job: tuple[int, str, dict[str, ParamValue]]) -> tuple[in
 
 
 def default_workers() -> int:
-    """Alla kärnor som processen får använda."""
-    try:
-        return len(os.sched_getaffinity(0))
-    except AttributeError:  # macOS saknar sched_getaffinity
-        return os.cpu_count() or 1
+    """Alla kärnor som processen får använda (tar hänsyn till affinitet på Linux)."""
+    return os.process_cpu_count() or 1
 
 
 def run_sweep(
