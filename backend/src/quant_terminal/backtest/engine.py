@@ -111,54 +111,44 @@ def run_backtest(
     target = target.reindex(columns=tickers).fillna(0.0)
     days = data.days
     close = data.close.to_numpy(dtype=np.float64)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        rets = np.full_like(close, np.nan)
-        rets[1:] = close[1:] / close[:-1] - 1.0
-
     plan = _execution_plan(target, days, config.delay_days)
     if not plan:
         msg = "inga målvikter kan handlas inom datans period"
         raise BacktestError(msg)
-    start = min(plan)
+    exec_days = sorted(plan)
+    start = exec_days[0]
     n_days, n = len(days) - start, len(tickers)
-    net = np.zeros(n_days)
     gross = np.zeros(n_days)
     turnover = np.zeros(n_days)
     cost = np.zeros(n_days)
     held = np.zeros((n_days, n))
-    trades: list[tuple[pd.Timestamp, str, float, float]] = []
-    w = np.zeros(n)
+    trade_parts: list[tuple[int, np.ndarray, np.ndarray, np.ndarray]] = []
     rate = config.costs.rate
+    w = np.zeros(n)  # innehav före handel på handelsdagen
 
-    for i, t in enumerate(range(start, len(days))):
-        # 1. Gårdagens innehav får dagens avkastning och driver.
-        if i > 0 and np.any(np.abs(w) > EPS):
-            r = rets[t]
-            invested = np.abs(w) > EPS
-            if np.isnan(r[invested]).any():
-                bad = [tickers[j] for j in np.flatnonzero(invested & np.isnan(r))]
-                msg = f"innehav i {', '.join(bad)} saknar pris {days[t].date()}"
-                raise BacktestError(msg)
-            r = np.where(invested, r, 0.0)
-            g = float(np.dot(w, r))
-            gross[i] = g
-            w = w * (1.0 + r) / (1.0 + g) if 1.0 + g > EPS else np.zeros(n)
+    # En period i taget: handel till stängningen dag e, sedan drift till och med nästa
+    # handelsdag. Inom perioden är innehavet i ticker j värt tau_j * P_j(t) / P_j(e) och
+    # kassan oförändrad, så hela perioden räknas på en gång.
+    for k, e in enumerate(exec_days):
+        tau = plan[e]
+        _check_target(tau, close[e], tickers, days[e], config)
+        i = e - start
+        delta = tau - w
+        traded = float(np.abs(delta).sum())
+        turnover[i] = traded
+        cost[i] = traded * rate
+        changed = np.flatnonzero(np.abs(delta) > EPS)
+        if len(changed):
+            trade_parts.append((e, changed, w[changed], tau[changed]))
+        held[i] = tau
+        last = exec_days[k + 1] if k + 1 < len(exec_days) else len(days) - 1
+        w = tau
+        if last > e:
+            w = _drift(
+                tau, close, e, last, gross=gross, held=held, start=start, tickers=tickers, days=days
+            )
 
-        # 2. Handel till dagens stängning om ett beslut ska verkställas.
-        if t in plan:
-            tau = plan[t]
-            _check_target(tau, close[t], tickers, days[t], config)
-            delta = tau - w
-            traded = float(np.abs(delta).sum())
-            turnover[i] = traded
-            cost[i] = traded * rate
-            for j in np.flatnonzero(np.abs(delta) > EPS):
-                trades.append((days[t], tickers[j], float(w[j]), float(tau[j])))
-            w = tau.copy()
-
-        net[i] = gross[i] - cost[i]
-        held[i] = w
-
+    net = gross - cost
     index = days[start:]
     returns = pd.Series(net, index=index, name="avkastning")
     return BacktestResult(
@@ -168,14 +158,80 @@ def run_backtest(
         weights=pd.DataFrame(held, index=index, columns=tickers),
         turnover=pd.Series(turnover, index=index, name="omsättning"),
         costs=pd.Series(cost, index=index, name="kostnad"),
-        trades=pd.DataFrame(
-            [(d, tk, f, to, abs(to - f)) for d, tk, f, to in trades],
-            columns=["day", "ticker", "from_weight", "to_weight", "traded"],
-        ),
+        trades=_trades_frame(trade_parts, days, tickers),
         config=config,
         snapshot=data.snapshot,
         warnings=data.warnings,
     )
+
+
+def _trades_frame(
+    parts: list[tuple[int, np.ndarray, np.ndarray, np.ndarray]],
+    days: pd.DatetimeIndex,
+    tickers: list[str],
+) -> pd.DataFrame:
+    """Affärslistan: day, ticker, from_weight, to_weight, traded."""
+    columns = ["day", "ticker", "from_weight", "to_weight", "traded"]
+    if not parts:
+        return pd.DataFrame({c: pd.Series(dtype=float) for c in columns})
+    day_idx = np.concatenate([np.full(len(c), e) for e, c, _, _ in parts])
+    cols = np.concatenate([c for _, c, _, _ in parts])
+    before = np.concatenate([f for _, _, f, _ in parts])
+    after = np.concatenate([t for _, _, _, t in parts])
+    return pd.DataFrame(
+        {
+            "day": days[day_idx],
+            "ticker": np.asarray(tickers, dtype=object)[cols],
+            "from_weight": before,
+            "to_weight": after,
+            "traded": np.abs(after - before),
+        }
+    )
+
+
+def _drift(
+    tau: np.ndarray,
+    close: np.ndarray,
+    e: int,
+    last: int,
+    *,
+    gross: np.ndarray,
+    held: np.ndarray,
+    start: int,
+    tickers: list[str],
+    days: pd.DatetimeIndex,
+) -> np.ndarray:
+    """Driver innehavet `tau` från stängning dag e till och med dag `last`.
+
+    Fyller i bruttoavkastning och innehav för dagarna e+1..last och returnerar
+    innehavet på dag `last` före eventuell handel.
+    """
+    invested = np.flatnonzero(np.abs(tau) > EPS)
+    span = slice(e + 1 - start, last + 1 - start)
+    if len(invested) == 0:
+        held[span] = 0.0
+        return np.zeros_like(tau)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rel = close[e + 1 : last + 1, invested] / close[e, invested]
+    missing = np.isnan(rel)
+    if missing.any():
+        row, col = np.argwhere(missing)[0]
+        msg = f"innehav i {tickers[invested[col]]} saknar pris {days[e + 1 + row].date()}"
+        raise BacktestError(msg)
+    cash = 1.0 - float(tau.sum())
+    positions = rel * tau[invested]  # värde per innehav, i andelar av värdet dag e
+    value = cash + positions.sum(axis=1)
+    if (value <= EPS).any():
+        row = int(np.flatnonzero(value <= EPS)[0])
+        msg = f"portföljens värde gick till noll eller under {days[e + 1 + row].date()}"
+        raise BacktestError(msg)
+    previous = np.concatenate(([1.0], value[:-1]))
+    gross[span] = value / previous - 1.0
+    block = np.zeros((len(value), len(tau)))
+    block[:, invested] = positions / value[:, None]
+    held[span] = block
+    end_weights: np.ndarray = block[-1].copy()
+    return end_weights
 
 
 def _check_target(

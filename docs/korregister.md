@@ -23,6 +23,17 @@ Varje backtest som körs sparas, så att den går att hitta, jämföra och åter
 
 **Tabellen `strategy_trials`:** varje parameteruppsättning som har testats för en strategi, en gång per variant. Både enskilda körningar och svep (#42) registreras. Antalet behövs för deflated Sharpe i Fas 4: ju fler varianter som har prövats, desto högre måste den bästa Sharpe-kvoten vara för att inte bero på tur.
 
+**Tabellen `sweeps`:** ett parametersvep per rad: rutnät, snapshot, motorinställningar, antal varianter och misslyckade, tid, antal processer, den bästa varianten efter Sharpe och det totala antalet prövade varianter för strategin. Resultattabellen, en rad per variant med nyckeltal, ligger i `data/runs/sweeps/<id>/results.parquet`.
+
+## Parametersvep
+
+Ett svep kör en strategi över alla kombinationer i ett rutnät, parallellt på alla kärnor. Rutnätet skrivs som `namn=värden`, antingen som lista (`top_n=3,5,8`) eller som intervall `start:stopp:steg` (`lookback=60:252:21`, där stoppet ingår om steget når dit).
+
+- Ordningen är fast (parametrarna sorteras efter namn) och beräkningarna saknar slump, så samma svep ger samma tabell varje gång, oavsett antal processer.
+- En variant som inte går att köra, till exempel `skip` större än `lookback`, får sitt fel i kolumnen `error` och stoppar inte svepet.
+- Svepet varnar när 20 eller fler varianter av strategin har prövats totalt, och varnar tydligare vid 200. Ju fler varianter, desto troligare är det att den bästa bara hade tur.
+- 1 000 varianter av momentum på 37 bolag och cirka 6 500 dagar tar omkring 23 sekunder på två kärnor. CI kontrollerar att det håller sig under 60 sekunder.
+
 ## Återskapning
 
 En körning bestäms helt av det som står i registret. Datasjöns versioner ändras aldrig, så samma version, kod och inställningar ger samma resultat byte för byte. `reproduce` kör om och jämför filerna:

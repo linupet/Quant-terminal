@@ -196,3 +196,65 @@ def test_hela_universumet_tar_under_en_sekund() -> None:
     assert len(result.returns) == n_days - 1
     # Kravet är under 1 s. Marginal i testet för långsammare CI-maskiner.
     assert elapsed < 3.0, f"{elapsed:.2f} s"
+
+
+# --- Facit: en enkel dag-för-dag-motor ---
+
+
+def reference_backtest(
+    data: MarketData, target: pd.DataFrame, config: EngineConfig
+) -> dict[str, np.ndarray]:
+    """Rättfram implementation av ADR-0004, dag för dag. Används bara som facit."""
+    close = data.close.to_numpy()
+    days = list(data.days)
+    plan = {days.index(d) + config.delay_days: row.to_numpy() for d, row in target.iterrows()}
+    plan = {k: v for k, v in plan.items() if k < len(days)}
+    start = min(plan)
+    w = np.zeros(close.shape[1])
+    out: dict[str, list[float] | list[np.ndarray]] = {"net": [], "turnover": [], "held": []}
+    for t in range(start, len(days)):
+        g = 0.0
+        if t > start:
+            r = np.where(np.abs(w) > 0, close[t] / close[t - 1] - 1, 0.0)
+            g = float(w @ r)
+            w = w * (1 + r) / (1 + g)
+        traded = 0.0
+        if t in plan:
+            traded = float(np.abs(plan[t] - w).sum())
+            w = plan[t].copy()
+        out["net"].append(g - traded * config.costs.rate)  # type: ignore[arg-type]
+        out["turnover"].append(traded)  # type: ignore[arg-type]
+        out["held"].append(w.copy())  # type: ignore[arg-type]
+    return {k: np.array(v) for k, v in out.items()}
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_motorn_stammer_med_facit(seed: int) -> None:
+    rng = np.random.default_rng(seed)
+    n_days, n = 160, 5
+    prices = 50 * np.cumprod(1 + rng.normal(0.0003, 0.02, (n_days, n)), axis=0)
+    data = market({f"T{j}": list(prices[:, j]) for j in range(n)})
+    short = seed % 2 == 1
+    rows = {}
+    for i in sorted(rng.choice(n_days - 2, size=int(rng.integers(1, 15)), replace=False)):
+        raw = rng.uniform(-1 if short else 0, 1, n) * (rng.random(n) < 0.6)
+        gross = np.abs(raw).sum()
+        if gross > 0:
+            raw = raw / gross * rng.uniform(0.3, 1.0)
+        rows[int(i)] = {f"T{j}": float(raw[j]) for j in range(n)}
+    t = target(data, rows)
+    config = EngineConfig(delay_days=int(rng.integers(1, 3)), allow_short=short)
+    if all(int(i) + config.delay_days >= n_days for i in rows):
+        pytest.skip("inga handlingsbara beslut")
+    result = run_backtest(data, t, config)
+    ref = reference_backtest(data, t, config)
+    assert result.returns.to_numpy() == pytest.approx(ref["net"], abs=1e-12)
+    assert result.turnover.to_numpy() == pytest.approx(ref["turnover"], abs=1e-12)
+    np.testing.assert_allclose(result.weights.to_numpy(), ref["held"], atol=1e-12)
+
+
+def test_utslagen_portfolj_ar_fel() -> None:
+    data = market({"A": [100.0, 100.0, 250.0, 300.0]})
+    config = EngineConfig(allow_short=True, costs=Costs(0, 0))
+    with pytest.raises(BacktestError, match="värde gick till noll"):
+        run_backtest(data, target(data, {0: {"A": -1.0}}), config)

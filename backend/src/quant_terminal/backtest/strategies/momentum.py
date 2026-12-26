@@ -40,12 +40,11 @@ class SectorMomentum(Strategy):
         close = data.close[list(data.members)]
         score = close.shift(skip) / close.shift(lookback) - 1.0
         score = score.where(close.notna())  # pris krävs på beslutsdagen
-        rows: dict[pd.Timestamp, pd.Series] = {}
-        for day in first_trading_day_of_month(data.days):
-            best = score.loc[day].dropna().sort_values(ascending=False, kind="stable")
-            chosen = best.index[:top_n]
-            if len(chosen):
-                rows[day] = pd.Series(1.0 / len(chosen), index=chosen)
-        if not rows:
-            return pd.DataFrame(columns=list(data.tickers), dtype=float)
-        return pd.DataFrame(rows).T.reindex(columns=list(data.tickers)).fillna(0.0)
+        months = first_trading_day_of_month(data.days)
+        at_decision = score.loc[months]
+        # Rang 1 = högst avkastning. Lika värden rangordnas i kolumnordning (method="first").
+        rank = at_decision.rank(axis=1, ascending=False, method="first")
+        chosen = (rank <= top_n).astype(float)
+        count = chosen.sum(axis=1)
+        weights = chosen.div(count.where(count > 0), axis=0).loc[count > 0]
+        return weights.reindex(columns=list(data.tickers)).fillna(0.0)

@@ -60,6 +60,13 @@ jobs:
       - name: make check
         run: make check
 
+      - name: Prestanda, 1 000 varianter av momentum under 60 s (#42)
+        if: runner.os == 'Linux'
+        working-directory: backend
+        env:
+          QT_PERF: "1"
+        run: uv run pytest -q -s tests/test_sweep.py -k tusen -p no:cacheprovider --no-cov
+
   docker:
     name: docker compose (ubuntu-latest)
     runs-on: ubuntu-latest
