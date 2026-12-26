@@ -69,7 +69,7 @@ dev-frontend: ## Starta frontend lokalt på port 5173
 
 up: ## Starta hela miljön i Docker (Postgres, backend, frontend)
 	@test -f .env || { echo "Saknar .env. Kör: cp .env.example .env"; exit 1; }
-	docker compose up -d --build --wait
+	GIT_COMMIT=$$(git rev-parse HEAD 2>/dev/null) docker compose up -d --build --wait
 	@echo ""
 	@echo "  Terminalen:  http://localhost:8080"
 	@echo "  API-hälsa:   http://localhost:8080/health"

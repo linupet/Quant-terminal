@@ -41,6 +41,19 @@ jobs:
       - name: Aktivera pnpm (version från frontend/package.json)
         run: corepack enable
 
+      - name: Starta Postgres för registertesterna (bara Linux)
+        if: runner.os == 'Linux'
+        run: |
+          docker run -d --name pg-test -p 127.0.0.1:55432:5432 \
+            -e POSTGRES_USER=qt -e POSTGRES_DB=qt_test -e POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres:17-alpine
+          for i in $(seq 1 30); do
+            docker exec pg-test pg_isready -U qt -d qt_test && break
+            sleep 1
+          done
+          echo "QT_TEST_DATABASE_URL=postgresql://qt@127.0.0.1:55432/qt_test" >> "$GITHUB_ENV"
+          echo "QT_REQUIRE_POSTGRES=1" >> "$GITHUB_ENV"
+
       - name: make setup
         run: make setup
 
@@ -124,6 +137,13 @@ jobs:
           docker rm -f ip-taker >/dev/null
           test "$code" = "200"
           curl -fsS http://127.0.0.1:8080/api/data/status >/dev/null
+
+      - name: Migreringarna har körts vid start (#41)
+        run: |
+          docker compose exec -T backend qt db status | tee /tmp/db.txt
+          grep -q "Databasen är uppdaterad" /tmp/db.txt
+          docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from runs"' | grep -qx 0
+          docker compose exec -T backend sh -c 'mkdir -p /app/data/runs && test -w /app/data/runs'
 
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"

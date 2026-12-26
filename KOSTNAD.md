@@ -85,6 +85,9 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | duckdb | MIT | Frågemotor för datasjön | #10 |
 | exchange_calendars | Apache-2.0 | NYSE-kalendern för kontroll av saknade handelsdagar | #11 |
 | pyarrow | Apache-2.0 | Parquet-filer och Arrow-tabeller | #10 |
+| sqlalchemy | MIT | Databaslager för körregistret | #41 |
+| alembic | MIT | Migreringar av databasen (drar in mako, MIT, och markupsafe, BSD-3-Clause) | #41 |
+| psycopg, psycopg-binary | LGPL-3.0-only (biblioteksberoende, oförändrat). Binärhjulet innehåller libpq (PostgreSQL License). | Drivrutin mot Postgres | #41 |
 | yfinance | Apache-2.0 | Kontrollkälla för priser (Yahoo). Drar in pandas, numpy, curl_cffi, peewee m.fl. Peewee har override (MIT enligt LICENSE-filen). | #9 |
 
 ### Frontend (Node)
