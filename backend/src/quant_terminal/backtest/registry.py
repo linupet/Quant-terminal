@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import math
 import shutil
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -31,8 +34,9 @@ from quant_terminal.backtest.runner import (
     write_artifacts,
 )
 from quant_terminal.backtest.strategy import ParamValue, get_strategy
+from quant_terminal.backtest.sweep import SweepResult, overfitting_warning
 from quant_terminal.data.lake import DataLake
-from quant_terminal.db.models import Run, StrategyTrial
+from quant_terminal.db.models import Run, StrategyTrial, Sweep
 from quant_terminal.universe import load_universe
 
 STATUS_RUNNING, STATUS_DONE, STATUS_FAILED = "running", "done", "failed"
@@ -40,6 +44,14 @@ STATUS_RUNNING, STATUS_DONE, STATUS_FAILED = "running", "done", "failed"
 
 class RegistryError(LookupError):
     """En körning finns inte, eller saknar sina resultatfiler."""
+
+
+def _num(value: object) -> float | None:
+    try:
+        f = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
 
 
 def load_data(spec: RunSpec, lake: DataLake, universe_dir: Path | None = None) -> MarketData:
@@ -192,6 +204,96 @@ class RunRegistry:
             msg = f"körningen {run_id} saknar resultatfiler"
             raise RegistryError(msg)
         return read_artifacts(directory)
+
+    # --- Svep ---
+
+    def sweep_dir(self, sweep_id: str) -> Path:
+        return self.runs_dir / "sweeps" / sweep_id
+
+    def record_sweep(
+        self,
+        result: SweepResult,
+        *,
+        universe: str,
+        start: date | None = None,
+        end: date | None = None,
+    ) -> Sweep:
+        """Sparar resultattabellen och registrerar svepet och alla dess varianter."""
+        sweep_id = new_run_id()
+        directory = self.sweep_dir(sweep_id)
+        directory.mkdir(parents=True, exist_ok=True)
+        table = result.table.copy()
+        table["params"] = [json.dumps(p, sort_keys=True) for p in table["params"]]
+        path = directory / "results.parquet"
+        table.to_parquet(path, index=False, compression="zstd")
+        self.record_trials(result.strategy, result.variants, source=sweep_id)
+        total = self.variants_tested(result.strategy)
+        warning = overfitting_warning(result.strategy, total)
+        if warning:
+            result.warnings.append(warning)
+        best_row = result.best("sharpe", 1)
+        best = None
+        if len(best_row) and best_row["sharpe"].notna().iloc[0]:
+            row = best_row.iloc[0]
+            best = {
+                "variant": int(row["variant"]),
+                "params": row["params"],
+                "sharpe": float(row["sharpe"]),
+                "cagr": _num(row["cagr"]),
+                "max_drawdown": _num(row["max_drawdown"]),
+            }
+        strategy = get_strategy(result.strategy)
+        record = Sweep(
+            id=sweep_id,
+            created_at=datetime.now(UTC),
+            strategy=result.strategy,
+            grid=result.grid,
+            universe=universe,
+            snapshot=result.snapshot,
+            start=start,
+            end=end,
+            engine_config=config_to_dict(result.config),
+            benchmark=result.benchmark,
+            variants=len(table),
+            failed=result.failed,
+            seconds=result.seconds,
+            workers=result.workers,
+            git_commit=detect_git_commit(self.git_commit),
+            code_hash=code_hash(strategy),
+            engine_hash=engine_hash(),
+            variants_tested_total=total,
+            best=best,
+            warnings=list(result.warnings),
+            results_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+        with Session(self.engine, expire_on_commit=False) as session, session.begin():
+            session.add(record)
+        return record
+
+    def get_sweep(self, sweep_id: str) -> Sweep:
+        with Session(self.engine, expire_on_commit=False) as session:
+            sweep = session.get(Sweep, sweep_id)
+        if sweep is None:
+            msg = f"svepet {sweep_id} finns inte"
+            raise RegistryError(msg)
+        return sweep
+
+    def list_sweeps(self, *, strategy: str | None = None, limit: int = 50) -> list[Sweep]:
+        stmt = select(Sweep).order_by(Sweep.created_at.desc(), Sweep.id.desc()).limit(limit)
+        if strategy:
+            stmt = stmt.where(Sweep.strategy == strategy)
+        with Session(self.engine, expire_on_commit=False) as session:
+            return list(session.scalars(stmt))
+
+    def sweep_results(self, sweep_id: str) -> pd.DataFrame:
+        """Resultattabellen för ett svep, med parametrarna som ordböcker."""
+        path = self.sweep_dir(sweep_id) / "results.parquet"
+        if not path.is_file():
+            msg = f"svepet {sweep_id} saknar resultatfil"
+            raise RegistryError(msg)
+        table = pd.read_parquet(path)
+        table["params"] = [json.loads(p) for p in table["params"]]
+        return table
 
     # --- Återskapning ---
 
