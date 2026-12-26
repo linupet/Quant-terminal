@@ -3,9 +3,16 @@ import { expect, test, type ConsoleMessage } from '@playwright/test'
 test('terminalen startar utan fel och visar status från backend', async ({ page }) => {
   const problems: string[] = []
   page.on('console', (msg: ConsoleMessage) => {
-    if (msg.type() === 'error') problems.push(msg.text())
+    // Webbläsarens egen rad om ett 404-svar räknas inte: en tom datasjö ger med rätta 404.
+    // Serverfel fångas i stället nedan, och JavaScript-fel via pageerror.
+    if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+      problems.push(msg.text())
+    }
   })
   page.on('pageerror', (err) => problems.push(err.message))
+  page.on('response', (res) => {
+    if (res.status() >= 500) problems.push(`${res.status()} ${res.url()}`)
+  })
   // Allt ska komma från den egna datorn: inga anrop till CDN eller andra värdar.
   const foreign: string[] = []
   page.on('request', (req) => {
