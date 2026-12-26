@@ -17,7 +17,7 @@ import {
 } from 'react'
 import { browserStorage, clearLayout, loadLayout, saveLayout } from './layout'
 import { addPanel, buildDefaultLayout } from './defaultLayout'
-import { dockviewComponents } from './registry'
+import { dockviewComponents, PANELS } from './registry'
 import { panelId, type PanelParams, type WorkspaceApi } from './types'
 import { WorkspaceContext } from './WorkspaceContext'
 
@@ -46,6 +46,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const p = (params ?? {}) as PanelParams[typeof kind]
         const existing = api.getPanel(panelId(kind, p))
         if (existing) {
+          existing.api.updateParameters(p)
+          existing.api.setTitle(PANELS[kind].title(p))
           existing.api.setActive()
           return
         }
