@@ -39,6 +39,7 @@ yfinance (kontroll) ─┘                                              │
 - [Datakällor](docs/datakallor.md): allowlist, budgetvakt och omförsök för all nätverkstrafik
 - [Datasjön](docs/datasjo.md): versionerade ögonblicksbilder, justering och läsning
 - [Data-API](docs/api.md): endpoints, priser och TypeScript-typer för frontend
+- [Terminalen](docs/terminal.md): kommandon, paneler, strategilabbet och kortkommandon
 - [Backtester](docs/backtest.md): köra strategier, svep, nyckeltal och backtest-API:t
 - [Körregistret](docs/korregister.md): sparade körningar, resultatfiler, återskapning och migreringar
 - [KOSTNAD.md](KOSTNAD.md): varför allt är gratis, licenser och beroenden

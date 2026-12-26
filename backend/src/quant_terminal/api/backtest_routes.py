@@ -7,9 +7,12 @@ så att `/health` och data-API:t fungerar även om databasen inte nås.
 
 from __future__ import annotations
 
+import inspect
 import math
+import sys
 import threading
 from datetime import date, datetime
+from pathlib import Path as Path_
 from typing import Annotated, Any
 
 import numpy as np
@@ -17,10 +20,12 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
 
+import quant_terminal
 from quant_terminal.api.data_routes import SNAPSHOT_PATTERN, UNIVERSE_PATTERN
 from quant_terminal.backtest.engine import EPS, BacktestError
 from quant_terminal.backtest.metrics import drawdown
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data
+from quant_terminal.backtest.runner import code_hash
 from quant_terminal.backtest.service import build_spec, open_lake, open_registry, strategy_info
 from quant_terminal.backtest.strategy import StrategyError, get_strategy, list_strategies
 from quant_terminal.data.lake import DataLake, LakeError
@@ -300,6 +305,37 @@ def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut
 def strategies() -> list[StrategyOut]:
     """Alla strategier med parametrar, standardvärden och gränser."""
     return [StrategyOut(**strategy_info(cls)) for cls in list_strategies()]
+
+
+class StrategySourceOut(BaseModel):
+    """Källkoden för en strategi, så att man ser exakt vad som körs."""
+
+    name: str
+    module: str
+    path: str
+    code_hash: str
+    source: str
+
+
+@router.get("/strategies/{name}/source")
+def strategy_source(name: Annotated[str, Path(pattern=STRATEGY_PATTERN)]) -> StrategySourceOut:
+    """Källkoden för strategins modul (skrivskyddad). Samma kod som hashas i registret."""
+    try:
+        strategy = get_strategy(name)
+    except StrategyError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    module = sys.modules[type(strategy).__module__]
+    file = Path_(inspect.getfile(module))
+    package = Path_(quant_terminal.__file__).parent
+    return StrategySourceOut(
+        name=name,
+        module=module.__name__,
+        path=str(file.relative_to(package.parent))
+        if file.is_relative_to(package.parent)
+        else file.name,
+        code_hash=code_hash(strategy),
+        source=inspect.getsource(module),
+    )
 
 
 @router.get("")

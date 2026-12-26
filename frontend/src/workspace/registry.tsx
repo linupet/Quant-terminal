@@ -5,7 +5,7 @@ import { ChartPanel } from '../panels/ChartPanel'
 import { ComparePanel } from '../panels/ComparePanel'
 import { DataStatusPanel } from '../panels/DataStatusPanel'
 import { HelpPanel } from '../panels/HelpPanel'
-import { Placeholder } from '../panels/Placeholder'
+import { LazyLabPanel } from '../panels/LazyLabPanel'
 import { RunPanel } from '../panels/RunPanel'
 import { RunsPanel } from '../panels/RunsPanel'
 import { WatchlistPanel } from '../panels/WatchlistPanel'
@@ -55,11 +55,7 @@ export const PANELS: Registry = {
   },
   lab: {
     title: () => 'LABB',
-    component: ({ params }) => (
-      <Placeholder title="Strategilabb" issue={60}>
-        {params.strategy && <p>Strategi: {params.strategy}</p>}
-      </Placeholder>
-    ),
+    component: ({ params }) => <LazyLabPanel strategy={params.strategy} />,
   },
 }
 

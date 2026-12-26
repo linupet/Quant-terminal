@@ -19,3 +19,11 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 
 // jsdom saknar canvas, så graferna ersätts med en attrapp i alla tester.
 vi.mock('lightweight-charts', () => import('./test/lightweightChartsMock'))
+
+// Monaco behöver webbläsarens workers och kan inte köras i jsdom: editorn blir ett textfält.
+vi.mock('@monaco-editor/react', () => import('./test/monacoMock'))
+vi.mock('./lab/monacoSetup', () => ({
+  editorFont: () => 'monospace',
+  jsonDefaults: { setDiagnosticsOptions: () => {} },
+  monaco: {},
+}))

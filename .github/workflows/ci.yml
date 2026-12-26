@@ -197,6 +197,21 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run e2e
 
+      - name: WebSocket genom nginx (#60)
+        run: |
+          # Node 22 har WebSocket inbyggt. Ett okänt jobb ger ett begripligt fel, inte 400 eller 502.
+          node -e '
+            const ws = new WebSocket("ws://127.0.0.1:8080/api/ws/sweeps/" + "0".repeat(32));
+            const timer = setTimeout(() => { console.error("inget svar"); process.exit(1) }, 10000);
+            ws.onmessage = (e) => {
+              console.log(e.data);
+              const msg = JSON.parse(e.data);
+              clearTimeout(timer);
+              process.exit(msg.type === "error" && msg.message.includes("finns inte") ? 0 : 1);
+            };
+            ws.onerror = (e) => { console.error("fel:", e.message ?? e); process.exit(1) };
+          '
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 

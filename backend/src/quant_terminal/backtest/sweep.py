@@ -15,7 +15,7 @@ import itertools
 import multiprocessing
 import os
 import time
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
@@ -221,9 +221,11 @@ def run_sweep(
     workers: int | None = None,
     strategy: Strategy | None = None,
     start: date | None = None,
+    progress: Callable[[int, int], None] | None = None,
 ) -> SweepResult:
     """Kör alla varianter. `workers=1` kör i den egna processen (krävs för strategier
-    som inte är registrerade, till exempel i tester)."""
+    som inte är registrerade, till exempel i tester). `progress(klara, totalt)` anropas
+    efter varje färdig variant."""
     strategy = strategy or get_strategy(strategy_name)
     variants = [strategy.resolve_params(v) for v in expand_grid(grid)]
     config = config or EngineConfig()
@@ -241,6 +243,8 @@ def run_sweep(
         bench = _bench_series(data, benchmark)
         for i, params in enumerate(variants):
             results[i] = _evaluate(strategy, params, data, config, bench, start=start)
+            if progress:
+                progress(i + 1, len(variants))
     else:
         # spawn i stället för fork: fork i en process med trådar (DuckDB, Arrow) kan låsa sig.
         ctx = multiprocessing.get_context("spawn")
@@ -252,8 +256,12 @@ def run_sweep(
             initializer=_init_worker,
             initargs=(data, config, benchmark, start),
         ) as pool:
-            for i, row in pool.map(_evaluate_in_worker, jobs, chunksize=chunk):
+            for done, (i, row) in enumerate(
+                pool.map(_evaluate_in_worker, jobs, chunksize=chunk), 1
+            ):
                 results[i] = row
+                if progress:
+                    progress(done, len(variants))
     seconds = time.perf_counter() - started
 
     table = pd.DataFrame(results)

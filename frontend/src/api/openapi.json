@@ -1593,6 +1593,549 @@
         "title": "StrategyOut",
         "type": "object"
       },
+      "StrategySourceOut": {
+        "description": "Källkoden för en strategi, så att man ser exakt vad som körs.",
+        "properties": {
+          "code_hash": {
+            "title": "Code Hash",
+            "type": "string"
+          },
+          "module": {
+            "title": "Module",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "module",
+          "path",
+          "code_hash",
+          "source"
+        ],
+        "title": "StrategySourceOut",
+        "type": "object"
+      },
+      "SweepDetailOut": {
+        "description": "Ett sparat svep med hela resultattabellen.",
+        "properties": {
+          "best": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "engine_config": {
+            "additionalProperties": true,
+            "title": "Engine Config",
+            "type": "object"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "grid": {
+            "additionalProperties": true,
+            "title": "Grid",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SweepRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "variants": {
+            "title": "Variants",
+            "type": "integer"
+          },
+          "variants_tested_total": {
+            "title": "Variants Tested Total",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "workers": {
+            "title": "Workers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "strategy",
+          "snapshot",
+          "variants",
+          "failed",
+          "seconds",
+          "workers",
+          "variants_tested_total",
+          "best",
+          "warnings",
+          "grid",
+          "engine_config",
+          "start",
+          "end",
+          "rows"
+        ],
+        "title": "SweepDetailOut",
+        "type": "object"
+      },
+      "SweepJobOut": {
+        "description": "Ett svep som körs eller har körts.",
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "sweep_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sweep Id"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "strategy",
+          "status",
+          "done",
+          "total",
+          "started_at",
+          "finished_at",
+          "sweep_id",
+          "error"
+        ],
+        "title": "SweepJobOut",
+        "type": "object"
+      },
+      "SweepRequest": {
+        "description": "Ett svep: rutnät av parametrar plus fasta parametrar och motorinställningar.",
+        "properties": {
+          "allow_short": {
+            "default": false,
+            "title": "Allow Short",
+            "type": "boolean"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z][A-Z0-9]{0,5}([.-][A-Z0-9]{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "SMH",
+            "title": "Benchmark"
+          },
+          "commission_bps": {
+            "default": 1.0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Commission Bps",
+            "type": "number"
+          },
+          "delay_days": {
+            "default": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Delay Days",
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "grid": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "examples": [
+              {
+                "lookback": [
+                  126,
+                  189,
+                  252
+                ],
+                "top_n": [
+                  3,
+                  5,
+                  8
+                ]
+              }
+            ],
+            "minProperties": 1,
+            "title": "Grid",
+            "type": "object"
+          },
+          "max_gross": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Max Gross",
+            "type": "number"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "slippage_bps": {
+            "default": 5.0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "type": "number"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "strategy": {
+            "examples": [
+              "momentum"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{1,63}$",
+            "title": "Strategy",
+            "type": "string"
+          },
+          "universe": {
+            "default": "us_semiconductors",
+            "pattern": "^[a-z][a-z0-9_]{1,63}$",
+            "title": "Universe",
+            "type": "string"
+          },
+          "workers": {
+            "anyOf": [
+              {
+                "maximum": 64.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workers"
+          }
+        },
+        "required": [
+          "strategy",
+          "grid"
+        ],
+        "title": "SweepRequest",
+        "type": "object"
+      },
+      "SweepRowOut": {
+        "description": "En variant i resultattabellen. Odefinierade nyckeltal är null.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "variant": {
+            "title": "Variant",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "variant",
+          "params",
+          "metrics",
+          "error"
+        ],
+        "title": "SweepRowOut",
+        "type": "object"
+      },
+      "SweepSummaryOut": {
+        "description": "Ett sparat svep.",
+        "properties": {
+          "best": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "variants": {
+            "title": "Variants",
+            "type": "integer"
+          },
+          "variants_tested_total": {
+            "title": "Variants Tested Total",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "workers": {
+            "title": "Workers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "strategy",
+          "snapshot",
+          "variants",
+          "failed",
+          "seconds",
+          "workers",
+          "variants_tested_total",
+          "best",
+          "warnings"
+        ],
+        "title": "SweepSummaryOut",
+        "type": "object"
+      },
       "SyncStatusOut": {
         "description": "Senaste synken.",
         "properties": {
@@ -1915,6 +2458,50 @@
           }
         },
         "summary": "Strategies",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/backtests/strategies/{name}/source": {
+      "get": {
+        "description": "Källkoden för strategins modul (skrivskyddad). Samma kod som hashas i registret.",
+        "operationId": "strategy_source_api_backtests_strategies__name__source_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z][a-z0-9_]{1,63}$",
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategySourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Strategy Source",
         "tags": [
           "backtests"
         ]
@@ -2267,6 +2854,182 @@
         "summary": "Universe",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/api/sweeps": {
+      "get": {
+        "description": "Sparade svep, nyast först.",
+        "operationId": "sweeps_api_sweeps_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SweepSummaryOut"
+                  },
+                  "title": "Response Sweeps Api Sweeps Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sweeps",
+        "tags": [
+          "svep"
+        ]
+      },
+      "post": {
+        "description": "Startar ett svep i bakgrunden. Förloppet följs över WebSocket eller med GET.",
+        "operationId": "start_sweep_api_sweeps_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Sweep",
+        "tags": [
+          "svep"
+        ]
+      }
+    },
+    "/api/sweeps/jobs/{job_id}": {
+      "get": {
+        "description": "Ett svepjobbs status och förlopp.",
+        "operationId": "sweep_job_api_sweeps_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sweep Job",
+        "tags": [
+          "svep"
+        ]
+      }
+    },
+    "/api/sweeps/{sweep_id}": {
+      "get": {
+        "description": "Ett sparat svep med hela resultattabellen.",
+        "operationId": "sweep_detail_api_sweeps__sweep_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sweep_id",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+              "title": "Sweep Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sweep Detail",
+        "tags": [
+          "svep"
         ]
       }
     },
