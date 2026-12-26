@@ -16,11 +16,32 @@ test('terminalen startar utan fel och visar status från backend', async ({ page
   await page.goto('/')
   await expect(page).toHaveTitle('Quant Terminal')
   await expect(page.getByText('QUANT', { exact: true })).toBeVisible()
-  const status = page.getByRole('status')
+  const status = page.getByRole('status', { name: 'Statusrad' })
   await expect(status).toContainText('DATA')
   await expect(status).toContainText('API OK')
   await expect(page.getByLabel('Klocka')).toContainText('STO')
 
   expect(problems, 'fel i webbläsarens konsol').toEqual([])
   expect(foreign, 'anrop till andra värdar').toEqual([])
+})
+
+test('panelerna visas och layouten överlever omladdning', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  const tab = (name: string) => page.locator('.dv-tab', { hasText: name })
+  for (const name of ['BEVAKNING', 'GRAF NVDA', 'KÖRNINGAR', 'DATASTATUS']) {
+    await expect(tab(name)).toBeVisible()
+  }
+  // Stäng körningspanelen och ladda om: den ska fortfarande vara stängd.
+  await tab('KÖRNINGAR').hover()
+  await tab('KÖRNINGAR').locator('.dv-default-tab-action').click()
+  await expect(tab('KÖRNINGAR')).toHaveCount(0)
+  await page.waitForTimeout(500) // layouten sparas efter en kort fördröjning
+  await page.reload()
+  await expect(tab('BEVAKNING')).toBeVisible()
+  await expect(tab('KÖRNINGAR')).toHaveCount(0)
+  // Standardlayouten tar tillbaka den.
+  await page.getByRole('button', { name: 'STANDARDLAYOUT' }).click()
+  await expect(tab('KÖRNINGAR')).toBeVisible()
 })

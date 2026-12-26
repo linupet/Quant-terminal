@@ -1,0 +1,60 @@
+import type { IDockviewPanelProps } from 'dockview-react'
+import type { FunctionComponent } from 'react'
+import { Placeholder } from '../panels/Placeholder'
+import { ErrorBoundary } from '../shell/ErrorBoundary'
+import type { PanelKind, PanelParams } from './types'
+
+type PanelDef<K extends PanelKind> = {
+  title: (params: PanelParams[K]) => string
+  component: FunctionComponent<{ params: PanelParams[K] }>
+}
+
+type Registry = { [K in PanelKind]: PanelDef<K> }
+
+/** Alla paneltyper. En ny panel behöver bara läggas till här och i types.ts. */
+export const PANELS: Registry = {
+  watchlist: {
+    title: () => 'BEVAKNING',
+    component: () => <Placeholder title="Bevakning" issue={58} />,
+  },
+  chart: {
+    title: (p) => `GRAF ${p.ticker}`,
+    component: ({ params }) => <Placeholder title={`Graf ${params.ticker}`} issue={57} />,
+  },
+  runs: {
+    title: () => 'KÖRNINGAR',
+    component: () => <Placeholder title="Körningar" issue={59} />,
+  },
+  run: {
+    title: (p) => `KÖRNING ${p.id.slice(4, 8)}-${p.id.slice(9, 13)}`,
+    component: ({ params }) => <Placeholder title={`Körning ${params.id}`} issue={59} />,
+  },
+  status: {
+    title: () => 'DATASTATUS',
+    component: () => <Placeholder title="Datastatus" issue={58} />,
+  },
+  help: {
+    title: () => 'HJÄLP',
+    component: () => <Placeholder title="Hjälp" issue={56} />,
+  },
+}
+
+export function isPanelKind(x: string): x is PanelKind {
+  return Object.hasOwn(PANELS, x)
+}
+
+/** Dockviews komponentkarta: varje panel får en egen felgräns. */
+export const dockviewComponents = Object.fromEntries(
+  Object.entries(PANELS).map(([kind, def]) => {
+    const Panel = def.component as FunctionComponent<{ params: unknown }>
+    const Wrapped = (props: IDockviewPanelProps) => (
+      <ErrorBoundary title={kind}>
+        <div className="panel">
+          <Panel params={props.params} />
+        </div>
+      </ErrorBoundary>
+    )
+    Wrapped.displayName = `Panel(${kind})`
+    return [kind, Wrapped]
+  }),
+)

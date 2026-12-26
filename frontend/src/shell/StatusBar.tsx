@@ -40,7 +40,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 export function StatusBarView({ status, error }: { status?: StatusOut; error?: Error }) {
   if (!status) {
     return (
-      <footer className="statusbar" role="status">
+      <footer className="statusbar" role="status" aria-label="Statusrad">
         {error ? (
           <span className="status-error">BACKEND SVARAR INTE · {error.message}</span>
         ) : (
@@ -51,7 +51,7 @@ export function StatusBarView({ status, error }: { status?: StatusOut; error?: E
   }
   const { current, sync, budget } = status
   return (
-    <footer className="statusbar" role="status">
+    <footer className="statusbar" role="status" aria-label="Statusrad">
       <Item label="DATA">
         {current ? (
           <span title={current.id}>

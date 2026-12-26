@@ -61,6 +61,7 @@ MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Apache-2.0, PSF-2.0, Python-2
 | `ag-charts-enterprise`, `@ag-charts-enterprise/*` | Kommersiell licens | `lightweight-charts` |
 | `highcharts`, `highcharts-*` | Kommersiell licens | `lightweight-charts` |
 | `vectorbtpro` | Betald prenumeration | Egen vektoriserad motor |
+| `dockview-enterprise` | Separat kommersiell licens | `dockview-react` (MIT) |
 | TradingView Charting Library | Separat licens | `lightweight-charts` (Apache-2.0, kräver en länk till TradingView) |
 
 ## Beroendelogg
@@ -102,4 +103,5 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | vitest, jsdom | MIT | Tester | #1 |
 | @testing-library/react, @testing-library/jest-dom | MIT | Komponenttester | #1 |
 | @testing-library/user-event | MIT | Klick och tangenter i komponenttester | #53 |
+| dockview-react (och dockview, dockview-core) | MIT | Dockbara paneler i arbetsytan. Betalpaketet `dockview-enterprise` står i licenspolicyns förbudslista. | #55 |
 | @playwright/test | Apache-2.0 | Röktest i webbläsare. Använder systemets Chrome (förinstallerad på GitHubs Linux-maskiner), så ingen webbläsare laddas ner. | #53 |
