@@ -17,6 +17,22 @@ export type BudgetOut = {
   day_budget: number;
 };
 
+/** Motorinställningar för en körning. */
+export type EngineConfigOut = {
+  delay_days: number;
+  commission_bps: number;
+  slippage_bps: number;
+  max_gross: number;
+  allow_short: boolean;
+};
+
+/** En dag på kapitalkurvan. */
+export type EquityPointOut = {
+  day: string;
+  equity: number;
+  drawdown: number;
+};
+
 /** Ett kvalitetsfynd. */
 export type FindingOut = {
   check: string;
@@ -37,11 +53,52 @@ export type Health = {
   version: string;
 };
 
+/** Ett innehav vid periodens slut. */
+export type HoldingOut = {
+  ticker: string;
+  weight: number;
+};
+
 /** Ett bolag i universumet. */
 export type Member = {
   ticker: string;
   name: string;
   in_etfs: string[];
+};
+
+/** Nyckeltal. Odefinierade värden är null och förklaras i notes. */
+export type MetricsOut = {
+  days: number;
+  start: string | null;
+  end: string | null;
+  total_return: number;
+  cagr: number | null;
+  volatility: number | null;
+  sharpe: number | null;
+  sortino: number | null;
+  max_drawdown: number;
+  max_drawdown_days: number;
+  calmar: number | null;
+  turnover_per_year: number | null;
+  costs_per_year: number | null;
+  win_rate: number | null;
+  benchmark: string | null;
+  beta: number | null;
+  alpha: number | null;
+  tracking_error: number | null;
+  information_ratio: number | null;
+  notes: string[];
+};
+
+/** En parameter för en strategi. */
+export type ParamOut = {
+  name: string;
+  type: string;
+  default: number | boolean | string;
+  description: string;
+  minimum: number | null;
+  maximum: number | null;
+  choices: string[];
 };
 
 /** Dagspriser för en ticker, kolumnvis (effektivt för grafer). */
@@ -71,6 +128,67 @@ export type QualityOut = {
   findings: FindingOut[];
 };
 
+/** En körning med inställningar, nyckeltal, kapitalkurva och slutinnehav. */
+export type RunDetailOut = {
+  id: string;
+  created_at: string;
+  status: string;
+  strategy: string;
+  params: Record<string, number | boolean | string>;
+  universe: string;
+  snapshot: string;
+  sharpe: number | null;
+  cagr: number | null;
+  total_return: number | null;
+  max_drawdown: number | null;
+  error: string | null;
+  finished_at: string | null;
+  start: string | null;
+  end: string | null;
+  benchmark: string | null;
+  engine_config: EngineConfigOut;
+  git_commit: string | null;
+  code_hash: string;
+  engine_hash: string;
+  metrics: MetricsOut | null;
+  warnings: string[];
+  equity: EquityPointOut[];
+  holdings: HoldingOut[];
+  trades: number;
+};
+
+/** En backtest att köra. Allt utom strategin har standardvärden enligt ADR-0004. */
+export type RunRequest = {
+  strategy: string;
+  params?: Record<string, number | boolean | string>;
+  universe?: string;
+  snapshot?: string | null;
+  start?: string | null;
+  end?: string | null;
+  delay_days?: number;
+  commission_bps?: number;
+  slippage_bps?: number;
+  max_gross?: number;
+  allow_short?: boolean;
+  benchmark?: string | null;
+};
+
+/** En körning i listan. */
+export type RunSummaryOut = {
+  id: string;
+  created_at: string;
+  status: string;
+  strategy: string;
+  params: Record<string, number | boolean | string>;
+  universe: string;
+  snapshot: string;
+  sharpe: number | null;
+  cagr: number | null;
+  total_return: number | null;
+  max_drawdown: number | null;
+  error: string | null;
+};
+
 /** En version i datasjön. */
 export type SnapshotOut = {
   id: string;
@@ -96,6 +214,14 @@ export type StatusOut = {
   sync: SyncStatusOut | null;
   current: SnapshotOut | null;
   budget: BudgetOut[];
+};
+
+/** En strategi som kan köras. */
+export type StrategyOut = {
+  name: string;
+  description: string;
+  allow_short: boolean;
+  params: ParamOut[];
 };
 
 /** Senaste synken. */

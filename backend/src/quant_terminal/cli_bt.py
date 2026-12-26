@@ -1,0 +1,289 @@
+"""Kommandot `qt bt`: backtester, svep och körregistret."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from quant_terminal.backtest.lookahead import check_no_lookahead
+from quant_terminal.backtest.registry import RunRegistry, load_data, spec_from_run
+from quant_terminal.backtest.runner import RunSpec
+from quant_terminal.backtest.service import (
+    build_spec,
+    format_metrics,
+    format_value,
+    open_lake,
+    open_registry,
+    parse_params,
+)
+from quant_terminal.backtest.strategy import get_strategy, list_strategies
+from quant_terminal.backtest.sweep import SweepError, parse_grid, run_sweep
+from quant_terminal.settings import Settings, get_settings
+
+
+@contextmanager
+def _registry(settings: Settings | None = None) -> Iterator[RunRegistry]:
+    """Registret för ett kommando; anslutningarna stängs när kommandot är klart."""
+    registry = open_registry(settings or get_settings())
+    try:
+        yield registry
+    finally:
+        registry.engine.dispose()
+
+
+def _local(ts: datetime) -> str:
+    return ts.astimezone(ZoneInfo(get_settings().display_tz)).strftime("%Y-%m-%d %H:%M")
+
+
+def _spec_from_args(args: argparse.Namespace) -> RunSpec:
+    return build_spec(
+        args.strategy,
+        parse_params(args.param),
+        universe=args.universe,
+        snapshot=args.snapshot,
+        start=args.start,
+        end=args.end,
+        delay_days=args.delay,
+        commission_bps=args.commission_bps,
+        slippage_bps=args.slippage_bps,
+        max_gross=args.max_gross,
+        allow_short=args.allow_short,
+        benchmark=None if args.no_benchmark else args.benchmark,
+    )
+
+
+def _strategies(args: argparse.Namespace) -> int:
+    """Listar strategierna och deras parametrar."""
+    for cls in list_strategies():
+        short = " (blankar)" if cls.allow_short else ""
+        print(f"{cls.name}{short}: {cls.description}")
+        for p in cls.params:
+            limits = []
+            if p.minimum is not None:
+                limits.append(f"min {p.minimum:g}")
+            if p.maximum is not None:
+                limits.append(f"max {p.maximum:g}")
+            if p.choices:
+                limits.append("ett av " + ", ".join(p.choices))
+            extra = f" [{', '.join(limits)}]" if limits else ""
+            print(f"  {p.name}={p.default}  {p.type.__name__}, {p.description}{extra}")
+        print()
+    return 0
+
+
+def _run(args: argparse.Namespace) -> int:
+    """Kör en backtest och sparar den i registret."""
+    settings = get_settings()
+    spec = _spec_from_args(args)
+    get_strategy(spec.strategy).resolve_params(spec.params)  # fel parametrar före dataladdning
+    lake = open_lake(settings)
+    with _registry(settings) as registry:
+        data = load_data(spec, lake)
+        outcome = registry.run(spec, data)
+        print(f"Körning {outcome.run_id}: {spec.strategy} på {data.snapshot}")
+        print("Parametrar: " + ", ".join(f"{k}={v}" for k, v in outcome.spec.params.items()))
+        for line in format_metrics(outcome.metrics.to_dict()):
+            print(line)
+        for warning in data.warnings:
+            print(f"Varning: {warning}")
+        print(f"Visa igen: qt bt show {outcome.run_id}")
+        return 0
+
+
+def _list(args: argparse.Namespace) -> int:
+    """Listar sparade körningar, nyast först."""
+    with _registry() as registry:
+        runs = registry.list_runs(strategy=args.strategy, limit=args.limit)
+        if not runs:
+            print("Inga körningar än. Kör till exempel: qt bt run momentum")
+            return 0
+        print(
+            f"{'Id':<24} {'Tid':<16} {'Strategi':<15} {'Status':<7} "
+            + f"{'Sharpe':>7} {'CAGR':>9} {'Max DD':>9}"
+        )
+        for r in runs:
+            m = r.metrics or {}
+            print(
+                f"{r.id:<24} {_local(r.created_at):<16} {r.strategy:<15} {r.status:<7} "
+                f"{format_value('sharpe', m.get('sharpe')):>7} "
+                f"{format_value('cagr', m.get('cagr')):>9} "
+                f"{format_value('max_drawdown', m.get('max_drawdown')):>9}"
+            )
+        return 0
+
+
+def _show(args: argparse.Namespace) -> int:
+    """Visar en körning i detalj."""
+    with _registry() as registry:
+        run = registry.get(args.id)
+        c = run.engine_config
+        print(f"Körning {run.id} ({run.status}), {_local(run.created_at)}")
+        print(f"Strategi:   {run.strategy}")
+        print("Parametrar: " + ", ".join(f"{k}={v}" for k, v in run.params.items()))
+        print(f"Data:       {run.universe}, version {run.snapshot}")
+        period = f"{run.start or 'början'} till {run.end or 'slutet'}"
+        print(f"Period:     {period}")
+        print(
+            f"Motor:      handel {c['delay_days']} dag efter signal, "
+            + f"courtage {c['commission_bps']:g} bp, slippage {c['slippage_bps']:g} bp, "
+            + f"max exponering {c['max_gross']:g}, "
+            + f"blankning {'ja' if c['allow_short'] else 'nej'}"
+        )
+        print(
+            f"Kod:        git {run.git_commit or 'okänd'}, "
+            + f"strategi {run.code_hash[:12]}, motor {run.engine_hash[:12]}"
+        )
+        if run.error:
+            print(f"Fel:        {run.error}")
+        if run.metrics:
+            for line in format_metrics(run.metrics):
+                print(line)
+        for warning in run.warnings:
+            print(f"Varning: {warning}")
+        if run.status == "done":
+            trades = registry.artifacts(run.id)["trades"]
+            print(f"Affärer:    {len(trades)} (filer i {registry.artifacts_dir(run.id)})")
+        return 0
+
+
+def _reproduce(args: argparse.Namespace) -> int:
+    """Kör om en körning och jämför resultatet byte för byte."""
+    settings = get_settings()
+    with _registry(settings) as registry:
+        spec = spec_from_run(registry.get(args.id))
+        report = registry.reproduce(args.id, load_data(spec, open_lake(settings)))
+        print(report.format())
+        return 0 if report.identical else 1
+
+
+def _sweep(args: argparse.Namespace) -> int:
+    """Kör ett parametersvep och sparar det."""
+    settings = get_settings()
+    strategy = get_strategy(args.strategy)
+    if not args.grid:
+        msg = "ange minst en parameter att svepa, till exempel --grid top_n=3,5,8"
+        raise SweepError(msg)
+    grid = parse_grid(args.grid, strategy)
+    fixed = parse_params(args.param)
+    overlap = sorted(set(fixed) & set(grid))
+    if overlap:
+        msg = f"{', '.join(overlap)} anges både som --param och --grid"
+        raise SweepError(msg)
+    for name, value in fixed.items():
+        grid[name] = [strategy.resolve_params({name: value})[name]]
+    spec = _spec_from_args(args)
+    lake = open_lake(settings)
+    with _registry(settings) as registry:
+        data = load_data(spec, lake)
+        count = 1
+        for values in grid.values():
+            count *= len(set(values))
+        print(f"Svep: {count} varianter av {strategy.name} på {data.snapshot} …", flush=True)
+        result = run_sweep(
+            strategy.name,
+            grid,
+            data,
+            config=spec.config,
+            benchmark=spec.benchmark,
+            workers=args.workers,
+        )
+        sweep = registry.record_sweep(
+            result, universe=spec.universe, start=spec.start, end=spec.end
+        )
+        print(f"Klart på {result.seconds:.1f} s med {result.workers} processer. Svep {sweep.id}.")
+        if result.failed:
+            print(f"{result.failed} varianter misslyckades (se kolumnen error).")
+        best = result.best(args.by, args.top)
+        names = [c for c in best.columns if c.startswith("p_")]
+        header = "  ".join(f"{n.removeprefix('p_'):>10}" for n in names)
+        print(f"{header}  {'Sharpe':>7} {'CAGR':>9} {'Max DD':>9} {'Oms/år':>7}")
+        for _, row in best.iterrows():
+            cells = "  ".join(f"{row[n]!s:>10}" for n in names)
+            print(
+                f"{cells}  {format_value('sharpe', row['sharpe']):>7} "
+                f"{format_value('cagr', row['cagr']):>9} "
+                f"{format_value('max_drawdown', row['max_drawdown']):>9} "
+                f"{format_value('turnover_per_year', row['turnover_per_year']):>7}"
+            )
+        for warning in result.warnings:
+            print(f"Varning: {warning}")
+        return 0
+
+
+def _lookahead(args: argparse.Namespace) -> int:
+    """Kontrollerar att strategin inte tittar framåt, på riktig data."""
+    settings = get_settings()
+    spec = _spec_from_args(args)
+    data = load_data(spec, open_lake(settings))
+    report = check_no_lookahead(get_strategy(spec.strategy), data, spec.params, cuts=args.cuts)
+    print(report.format())
+    return 0 if report.ok else 1
+
+
+def _add_spec_arguments(p: argparse.ArgumentParser) -> None:
+    p.add_argument("strategy", help="strategins namn (se qt bt strategies)")
+    p.add_argument(
+        "--param", action="append", default=[], metavar="NAMN=VÄRDE", help="parameter, kan upprepas"
+    )
+    p.add_argument("--universe", default="us_semiconductors")
+    p.add_argument("--snapshot", help="datasjöns version (standard: senaste godkända)")
+    p.add_argument("--start", type=date.fromisoformat, help="första dag, ÅÅÅÅ-MM-DD")
+    p.add_argument("--end", type=date.fromisoformat, help="sista dag, ÅÅÅÅ-MM-DD")
+    p.add_argument(
+        "--delay", type=int, default=1, help="handelsdagar mellan signal och handel (minst 1)"
+    )
+    p.add_argument("--commission-bps", type=float, default=1.0, help="courtage i baspunkter")
+    p.add_argument("--slippage-bps", type=float, default=5.0, help="slippage i baspunkter")
+    p.add_argument("--max-gross", type=float, default=1.0, help="högsta summa av absoluta vikter")
+    p.add_argument("--allow-short", action="store_true", help="tillåt negativa vikter")
+    p.add_argument("--benchmark", default="SMH", help="referens för beta och alfa")
+    p.add_argument("--no-benchmark", action="store_true", help="räkna inte mot någon referens")
+
+
+def add_bt_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Lägger till `qt bt` med underkommandon."""
+    bt = sub.add_parser("bt", help="backtester, svep och körregistret")
+    bsub = bt.add_subparsers(dest="action", required=True)
+
+    bsub.add_parser("strategies", help="lista strategier och parametrar").set_defaults(
+        func=_strategies
+    )
+
+    run = bsub.add_parser("run", help="kör en backtest och spara den")
+    _add_spec_arguments(run)
+    run.set_defaults(func=_run)
+
+    lst = bsub.add_parser("list", help="lista sparade körningar")
+    lst.add_argument("--strategy")
+    lst.add_argument("--limit", type=int, default=20)
+    lst.set_defaults(func=_list)
+
+    show = bsub.add_parser("show", help="visa en körning")
+    show.add_argument("id")
+    show.set_defaults(func=_show)
+
+    rep = bsub.add_parser("reproduce", help="kör om en körning och jämför byte för byte")
+    rep.add_argument("id")
+    rep.set_defaults(func=_reproduce)
+
+    sweep = bsub.add_parser("sweep", help="parametersvep, parallellt")
+    _add_spec_arguments(sweep)
+    sweep.add_argument(
+        "--grid",
+        action="append",
+        default=[],
+        metavar="NAMN=VÄRDEN",
+        help="till exempel top_n=3,5,8 eller lookback=60:252:21",
+    )
+    sweep.add_argument("--workers", type=int, help="antal processer (standard: alla kärnor)")
+    sweep.add_argument("--top", type=int, default=10, help="antal varianter att visa")
+    sweep.add_argument("--by", default="sharpe", help="nyckeltal att sortera på")
+    sweep.set_defaults(func=_sweep)
+
+    look = bsub.add_parser("lookahead", help="kontrollera att strategin inte tittar framåt")
+    _add_spec_arguments(look)
+    look.add_argument("--cuts", type=int, default=8, help="antal brytdagar")
+    look.set_defaults(func=_lookahead)

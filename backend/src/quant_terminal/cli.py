@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from pydantic import ValidationError
 
 from quant_terminal import __version__
+from quant_terminal.cli_bt import add_bt_parser
 from quant_terminal.data.lake import DataLake
 from quant_terminal.data.quality import QualityConfig, run_checks
 from quant_terminal.data.sync import evaluate_snapshot, read_status, run_sync, schedule_loop
@@ -481,6 +482,7 @@ def build_parser() -> argparse.ArgumentParser:
     schedule.add_argument("--max-checks", type=int, default=None, help=argparse.SUPPRESS)
     schedule.set_defaults(func=_data_schedule)
     _add_db_parser(sub)
+    add_bt_parser(sub)
     return parser
 
 
@@ -503,6 +505,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 1
     except Exception as exc:
+        if type(exc).__name__ == "OperationalError" and type(exc).__module__.startswith(
+            "sqlalchemy"
+        ):
+            return _db_connect_error(exc)
         # Kända fel från datalagret har begripliga meddelanden. Visa dem utan stackspår.
         if type(exc).__module__.startswith("quant_terminal"):
             print(f"Fel: {exc}", file=sys.stderr)

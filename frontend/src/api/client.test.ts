@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, createApi } from './client'
-import type { PricesOut } from './schema'
+import type { PricesOut, RunRequest } from './schema'
 
 function mockFetch(status: number, body: unknown) {
   return vi.fn(async () => new Response(JSON.stringify(body), { status }))
@@ -47,5 +47,32 @@ describe('data-API-klienten', () => {
   it('sammanfogar valideringsfel', async () => {
     const api = createApi(mockFetch(422, { detail: [{ msg: 'fel A' }, { msg: 'fel B' }] }))
     await expect(api.snapshots()).rejects.toThrow('fel A; fel B')
+  })
+})
+
+describe('backtest-API-klienten', () => {
+  it('listar körningar med filter', async () => {
+    const fetchFn = mockFetch(200, [])
+    await createApi(fetchFn).backtests({ strategy: 'momentum', limit: 5 })
+    expect(fetchFn).toHaveBeenCalledWith('/api/backtests?strategy=momentum&limit=5')
+  })
+
+  it('skickar en körning som JSON', async () => {
+    const fetchFn = mockFetch(201, { id: '20261226T193500Z-3f9a1c' })
+    const request: RunRequest = { strategy: 'momentum', params: { top_n: 5 } }
+    const result = await createApi(fetchFn).runBacktest(request)
+    expect(result.id).toBe('20261226T193500Z-3f9a1c')
+    expect(fetchFn).toHaveBeenCalledWith('/api/backtests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+  })
+
+  it('ger begripligt fel för felaktiga parametrar', async () => {
+    const api = createApi(mockFetch(422, { detail: 'momentum: okända parametrar topn' }))
+    await expect(api.runBacktest({ strategy: 'momentum', params: { topn: 5 } })).rejects.toThrow(
+      'okända parametrar topn',
+    )
   })
 })

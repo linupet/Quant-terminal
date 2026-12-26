@@ -45,3 +45,7 @@ const { series } = await api.prices({ tickers: ['NVDA', 'AMD'], start: '2026-01-
 ```
 
 Generatorn (`quant_terminal.tooling.ts_types`) är egen kod. `openapi-typescript` fungerar inte med TypeScript 7, och en egen generator ger dessutom ett beroende mindre.
+
+## Backtester
+
+Endpoints under `/api/backtests` beskrivs i [Backtester](backtest.md#api).
