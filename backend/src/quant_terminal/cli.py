@@ -356,12 +356,58 @@ def _api_types(args: argparse.Namespace) -> int:
     return 0
 
 
-def build_parser() -> argparse.ArgumentParser:
-    """Bygger argumenttolken med alla underkommandon."""
-    parser = argparse.ArgumentParser(prog="qt", description="Quant Terminal")
-    parser.add_argument("--version", action="version", version=f"qt {__version__}")
-    sub = parser.add_subparsers(dest="command")
+def _db_connect_error(exc: Exception) -> int:
+    # Visa bara första raden: drivrutinens text innehåller värd och port, aldrig lösenordet.
+    first = str(getattr(exc, "orig", exc)).strip().splitlines()[0]
+    print(f"Fel: kan inte ansluta till databasen ({first})", file=sys.stderr)
+    return 1
 
+
+def _db_upgrade(args: argparse.Namespace) -> int:
+    """Kör databasmigreringarna fram till senaste versionen."""
+    from sqlalchemy.exc import OperationalError  # noqa: PLC0415
+
+    from quant_terminal.db.session import head_revision, upgrade  # noqa: PLC0415
+
+    try:
+        upgrade(get_settings().database_url)
+    except OperationalError as exc:
+        return _db_connect_error(exc)
+    print(f"Databasen är uppdaterad (migrering {head_revision()}).")
+    return 0
+
+
+def _db_status(args: argparse.Namespace) -> int:
+    """Visar databasens migrering jämfört med koden."""
+    from sqlalchemy.exc import OperationalError  # noqa: PLC0415
+
+    from quant_terminal.db.session import current_revision, head_revision, make_engine  # noqa: PLC0415
+
+    engine = make_engine(get_settings().database_url)
+    try:
+        current = current_revision(engine)
+    except OperationalError as exc:
+        return _db_connect_error(exc)
+    finally:
+        engine.dispose()
+    head = head_revision()
+    print(f"Databasens migrering: {current or 'ingen'}")
+    print(f"Kodens senaste:       {head}")
+    if current != head:
+        print("Kör: qt db upgrade")
+        return 1
+    print("Databasen är uppdaterad.")
+    return 0
+
+
+def _add_db_parser(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    db = sub.add_parser("db", help="databasen för körregistret")
+    dbsub = db.add_subparsers(dest="action", required=True)
+    dbsub.add_parser("upgrade", help="kör migreringar").set_defaults(func=_db_upgrade)
+    dbsub.add_parser("status", help="visa migrering").set_defaults(func=_db_status)
+
+
+def _add_api_parser(sub: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
     api = sub.add_parser("api", help="API-verktyg")
     asub = api.add_subparsers(dest="action", required=True)
     openapi = asub.add_parser("openapi", help="skriv OpenAPI-schemat (JSON)")
@@ -370,6 +416,15 @@ def build_parser() -> argparse.ArgumentParser:
     types = asub.add_parser("types", help="skriv TypeScript-typer för frontend")
     types.add_argument("--output", help="fil att skriva till (standard: stdout)")
     types.set_defaults(func=_api_types)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Bygger argumenttolken med alla underkommandon."""
+    parser = argparse.ArgumentParser(prog="qt", description="Quant Terminal")
+    parser.add_argument("--version", action="version", version=f"qt {__version__}")
+    sub = parser.add_subparsers(dest="command")
+
+    _add_api_parser(sub)
 
     universe = sub.add_parser("universe", help="universum av instrument")
     usub = universe.add_subparsers(dest="action", required=True)
@@ -425,6 +480,7 @@ def build_parser() -> argparse.ArgumentParser:
     schedule.add_argument("--universe", default="us_semiconductors")
     schedule.add_argument("--max-checks", type=int, default=None, help=argparse.SUPPRESS)
     schedule.set_defaults(func=_data_schedule)
+    _add_db_parser(sub)
     return parser
 
 
