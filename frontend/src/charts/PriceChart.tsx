@@ -6,7 +6,7 @@ import {
   type ISeriesApi,
 } from 'lightweight-charts'
 import { useEffect, useRef } from 'react'
-import { baseOptions, chartColors } from './theme'
+import { baseOptions, chartColors, fitOnResize } from './theme'
 import type { Bar, Candle } from './convert'
 
 type Props = { candles: Candle[]; volume: Bar[] }
@@ -41,8 +41,10 @@ export function PriceChart({ candles, volume }: Props) {
     api.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } })
     api.priceScale('right').applyOptions({ scaleMargins: { top: 0.05, bottom: 0.25 } })
     chart.current = api
+    const stopFit = fitOnResize(container.current, api)
     series.current = { price, volume: vol }
     return () => {
+      stopFit()
       api.remove()
       chart.current = null
       series.current = null

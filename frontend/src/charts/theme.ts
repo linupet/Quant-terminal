@@ -1,4 +1,10 @@
-import { ColorType, CrosshairMode, type DeepPartial, type ChartOptions } from 'lightweight-charts'
+import {
+  ColorType,
+  CrosshairMode,
+  type ChartOptions,
+  type DeepPartial,
+  type IChartApi,
+} from 'lightweight-charts'
 
 export type ChartColors = {
   bg: string
@@ -63,7 +69,27 @@ export function baseOptions(c: ChartColors): DeepPartial<ChartOptions> {
       horzLine: { color: c.amber, labelBackgroundColor: c.amber },
     },
     rightPriceScale: { borderColor: c.line },
-    timeScale: { borderColor: c.line },
+    // Standardgränsen 0,5 px per stapel gör att långa perioder (MAX, körningar över flera
+    // år) inte får plats och bara de senaste åren visas. Med en lägre gräns ryms allt.
+    timeScale: { borderColor: c.line, minBarSpacing: 0.01 },
     localization: { locale: 'sv-SE', priceFormatter: (p: number) => number.format(p) },
   }
+}
+
+/**
+ * Visar hela datan igen när grafens behållare ändrar storlek. Grafen får ofta sin data
+ * innan panelen har fått sin storlek, och då skulle bara en del av perioden synas.
+ */
+export function fitOnResize(el: HTMLElement, chart: IChartApi): () => void {
+  let last = ''
+  const observer = new ResizeObserver(([entry]) => {
+    const { width, height } = entry?.contentRect ?? { width: 0, height: 0 }
+    const size = `${Math.round(width)}x${Math.round(height)}`
+    if (width > 0 && height > 0 && size !== last) {
+      last = size
+      chart.timeScale().fitContent()
+    }
+  })
+  observer.observe(el)
+  return () => observer.disconnect()
 }

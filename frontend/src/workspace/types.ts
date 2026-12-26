@@ -9,6 +9,7 @@ export type PanelParams = {
   help: Record<string, never>
   backtest: { strategy?: string }
   lab: { strategy?: string }
+  compare: { ids: string[] }
 }
 
 export type PanelKind = keyof PanelParams

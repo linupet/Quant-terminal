@@ -398,3 +398,117 @@
 .meter-error span {
   background: var(--down);
 }
+
+/* Körningar */
+.run-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.run-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  flex: 1;
+  min-height: 0;
+}
+
+.run-chart {
+  position: relative;
+  min-height: 240px;
+}
+
+.run-side {
+  overflow: auto;
+  padding: 0 var(--space-4) var(--space-4);
+  border-left: 1px solid var(--line);
+}
+
+.legend {
+  position: absolute;
+  z-index: 5;
+  top: var(--space-2);
+  left: var(--space-3);
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--font-size-small);
+  pointer-events: none;
+}
+
+.metrics-table td:first-child {
+  padding-right: var(--space-4);
+}
+
+.tool-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.run-body-wide {
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 45%);
+}
+
+/* Formulär */
+.backtest-form {
+  padding: 0 var(--space-4) var(--space-4);
+  max-width: 820px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 140px 200px 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.field label {
+  color: var(--text-muted);
+}
+
+.field input:not([type='checkbox']),
+.field select {
+  height: 20px;
+  padding: 0 var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+}
+
+.field input[type='checkbox'] {
+  justify-self: start;
+  accent-color: var(--amber);
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--amber);
+  outline: none;
+}
+
+.field-error input,
+.field-error select {
+  border-color: var(--down);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.primary-button {
+  height: 22px;
+  padding: 0 var(--space-4);
+  background: var(--amber);
+  color: var(--bg);
+  border: 0;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

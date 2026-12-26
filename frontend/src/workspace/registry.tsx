@@ -1,9 +1,13 @@
 import type { IDockviewPanelProps } from 'dockview-react'
 import type { FunctionComponent } from 'react'
+import { BacktestPanel } from '../panels/BacktestPanel'
 import { ChartPanel } from '../panels/ChartPanel'
+import { ComparePanel } from '../panels/ComparePanel'
 import { DataStatusPanel } from '../panels/DataStatusPanel'
 import { HelpPanel } from '../panels/HelpPanel'
 import { Placeholder } from '../panels/Placeholder'
+import { RunPanel } from '../panels/RunPanel'
+import { RunsPanel } from '../panels/RunsPanel'
 import { WatchlistPanel } from '../panels/WatchlistPanel'
 import { ErrorBoundary } from '../shell/ErrorBoundary'
 import type { PanelKind, PanelParams } from './types'
@@ -27,11 +31,11 @@ export const PANELS: Registry = {
   },
   runs: {
     title: () => 'KÖRNINGAR',
-    component: () => <Placeholder title="Körningar" issue={59} />,
+    component: RunsPanel,
   },
   run: {
     title: (p) => `KÖRNING ${p.id.slice(4, 8)}-${p.id.slice(9, 13)}`,
-    component: ({ params }) => <Placeholder title={`Körning ${params.id}`} issue={59} />,
+    component: ({ params }) => <RunPanel id={params.id} />,
   },
   status: {
     title: () => 'DATASTATUS',
@@ -43,11 +47,11 @@ export const PANELS: Registry = {
   },
   backtest: {
     title: (p) => (p.strategy ? `NY BACKTEST ${p.strategy.toUpperCase()}` : 'NY BACKTEST'),
-    component: ({ params }) => (
-      <Placeholder title="Ny backtest" issue={59}>
-        {params.strategy && <p>Strategi: {params.strategy}</p>}
-      </Placeholder>
-    ),
+    component: ({ params }) => <BacktestPanel strategy={params.strategy} />,
+  },
+  compare: {
+    title: (p) => `JÄMFÖR ${p.ids.length}`,
+    component: ({ params }) => <ComparePanel ids={params.ids} />,
   },
   lab: {
     title: () => 'LABB',

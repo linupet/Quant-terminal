@@ -14,11 +14,14 @@ import type {
 
 export class ApiError extends Error {
   readonly status: number
+  /** Serverns `detail`: en text, eller en lista med valideringsfel (med `loc`). */
+  readonly detail: unknown
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, detail?: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.detail = detail
   }
 }
 
@@ -41,7 +44,13 @@ const globalFetch: typeof fetch = (input, init) => fetch(input, init)
 export function createApi(fetchFn: typeof fetch = globalFetch, baseUrl = '') {
   async function parse<T>(response: Response): Promise<T> {
     const body: unknown = await response.json().catch(() => null)
-    if (!response.ok) throw new ApiError(response.status, detailMessage(body, response.status))
+    if (!response.ok) {
+      const detail =
+        body && typeof body === 'object' && 'detail' in body
+          ? (body as { detail: unknown }).detail
+          : undefined
+      throw new ApiError(response.status, detailMessage(body, response.status), detail)
+    }
     return body as T
   }
 

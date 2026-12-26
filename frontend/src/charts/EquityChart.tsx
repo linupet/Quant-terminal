@@ -6,7 +6,7 @@ import {
   type ISeriesApi,
 } from 'lightweight-charts'
 import { useEffect, useRef } from 'react'
-import { baseOptions, chartColors } from './theme'
+import { baseOptions, chartColors, fitOnResize } from './theme'
 import type { Point } from './convert'
 
 type Props = {
@@ -68,8 +68,10 @@ export function EquityChart({
     )
     api.panes()[1]?.setHeight(110)
     chart.current = api
+    const stopFit = fitOnResize(container.current, api)
     series.current = { equity: eq, benchmark: bench, drawdown: dd, extra: [] }
     return () => {
+      stopFit()
       api.remove()
       chart.current = null
       series.current = null
