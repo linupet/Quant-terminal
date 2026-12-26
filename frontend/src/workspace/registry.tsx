@@ -1,8 +1,10 @@
 import type { IDockviewPanelProps } from 'dockview-react'
 import type { FunctionComponent } from 'react'
 import { ChartPanel } from '../panels/ChartPanel'
+import { DataStatusPanel } from '../panels/DataStatusPanel'
 import { HelpPanel } from '../panels/HelpPanel'
 import { Placeholder } from '../panels/Placeholder'
+import { WatchlistPanel } from '../panels/WatchlistPanel'
 import { ErrorBoundary } from '../shell/ErrorBoundary'
 import type { PanelKind, PanelParams } from './types'
 
@@ -17,7 +19,7 @@ type Registry = { [K in PanelKind]: PanelDef<K> }
 export const PANELS: Registry = {
   watchlist: {
     title: () => 'BEVAKNING',
-    component: () => <Placeholder title="Bevakning" issue={58} />,
+    component: WatchlistPanel,
   },
   chart: {
     title: (p) => `GRAF ${p.ticker}`,
@@ -33,7 +35,7 @@ export const PANELS: Registry = {
   },
   status: {
     title: () => 'DATASTATUS',
-    component: () => <Placeholder title="Datastatus" issue={58} />,
+    component: DataStatusPanel,
   },
   help: {
     title: () => 'HJÄLP',

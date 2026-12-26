@@ -293,3 +293,108 @@
   background: var(--amber);
   border-color: var(--amber);
 }
+
+/* Tabellpaneler (AG Grid) */
+.grid-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.grid-area {
+  flex: 1;
+  min-height: 0;
+}
+
+.filter-input {
+  width: 160px;
+  height: 18px;
+  padding: 0 var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+}
+
+.filter-input:focus {
+  border-color: var(--amber);
+  outline: none;
+}
+
+.notice-inline {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-small);
+  border-bottom: 1px solid var(--line);
+}
+
+.ag-row {
+  cursor: pointer;
+}
+
+/* Datastatus */
+.data-status {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--text-dim);
+}
+
+.kv dd {
+  margin: 0;
+}
+
+.data-table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.data-table th {
+  text-align: left;
+  color: var(--text-dim);
+  font-weight: 400;
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+}
+
+.data-table td {
+  padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  border-bottom: 1px solid var(--bg-raised);
+  vertical-align: top;
+}
+
+.data-table-compact {
+  width: auto;
+}
+
+.data-table .num {
+  text-align: right;
+}
+
+.meter {
+  display: inline-block;
+  width: 80px;
+  height: 6px;
+  background: var(--bg-raised);
+  vertical-align: middle;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--up);
+}
+
+.meter-warn span {
+  background: var(--warn);
+}
+
+.meter-error span {
+  background: var(--down);
+}
