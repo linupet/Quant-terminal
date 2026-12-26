@@ -39,9 +39,22 @@ describe('data-API-klienten', () => {
 
   it('ger ApiError med serverns felmeddelande', async () => {
     const api = createApi(mockFetch(404, { detail: 'datasjön har ingen godkänd version än' }))
-    await expect(api.status()).rejects.toEqual(
-      new ApiError(404, 'datasjön har ingen godkänd version än'),
-    )
+    const error = await api.status().catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 404,
+      message: 'datasjön har ingen godkänd version än',
+      detail: 'datasjön har ingen godkänd version än',
+    })
+  })
+
+  it('behåller valideringsfelens struktur för formulären', async () => {
+    const detail = [
+      { loc: ['body', 'delay_days'], msg: 'Input should be greater than or equal to 1' },
+    ]
+    const api = createApi(mockFetch(422, { detail }))
+    const error = await api.snapshots().catch((e: unknown) => e)
+    expect(error).toMatchObject({ status: 422, detail })
   })
 
   it('sammanfogar valideringsfel', async () => {

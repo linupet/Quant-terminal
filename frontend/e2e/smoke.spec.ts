@@ -123,3 +123,45 @@ test('bevakningslistan visar universumet, eller förklarar att datasjön är tom
   await panel.getByRole('gridcell', { name: 'AMD', exact: true }).click()
   await expect(page.locator('.dv-tab', { hasText: 'GRAF AMD' })).toBeVisible()
 })
+
+test('en backtest från terminalen hamnar i registret', async ({ page, request }) => {
+  const status = await (await request.get('/api/data/status')).json()
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  const input = page.getByLabel('Kommando')
+  await page.keyboard.press('/')
+  await input.fill('BT momentum')
+  await input.press('Enter')
+  const form = page.locator('.backtest-form')
+  await expect(form.getByLabel('top_n')).toHaveValue('5')
+  await form.getByLabel('top_n').fill('0')
+  await form.getByRole('button', { name: 'KÖR BACKTEST' }).click()
+  if (status.current === null) {
+    // Tom datasjö: parametern kontrolleras först, sedan förklaras att data saknas.
+    await expect(form.getByText('0 är mindre än minsta tillåtna 1')).toBeVisible()
+    await form.getByLabel('top_n').fill('3')
+    await form.getByRole('button', { name: 'KÖR BACKTEST' }).click()
+    await expect(form.getByRole('alert')).toContainText('qt data sync')
+    return
+  }
+  await expect(form.getByText('0 är mindre än minsta tillåtna 1')).toBeVisible()
+  await form.getByLabel('top_n').fill('3')
+  await form.getByLabel('Start').fill('2020-01-01')
+  await form.getByRole('button', { name: 'KÖR BACKTEST' }).click()
+  // Körningen öppnas med nyckeltal och kapitalkurva. Den första körningen i en nystartad
+  // backend laddar moduler och hela prishistoriken, så den får ta längre tid.
+  const run = page.locator('.run-panel').first()
+  await expect(run.getByText('Sharpe', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(run.getByText('lookback=252 skip=21 top_n=3')).toBeVisible()
+  await expect(run.locator('canvas').first()).toBeVisible()
+  // Och syns i listan över körningar, precis som i qt bt list.
+  const runs = (await (await request.get('/api/backtests')).json()) as {
+    params: { top_n: number }
+  }[]
+  expect(runs[0]!.params.top_n).toBe(3)
+  await page.locator('.dv-tab', { hasText: 'KÖRNINGAR' }).click()
+  await expect(
+    page.locator('.grid-panel').getByText('lookback=252 skip=21 top_n=3').first(),
+  ).toBeVisible()
+})
