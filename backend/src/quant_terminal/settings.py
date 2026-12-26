@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     # Tidszon för tider i utskrifter och loggar (containern kör annars i UTC).
     display_tz: str = "Europe/Stockholm"
 
+    # Värdnamn som API:t svarar på (skydd mot DNS-rebinding, se api/security.py).
+    # "backend" är tjänstnamnet i Docker. Sätts som JSON-lista, t.ex. ALLOWED_HOSTS='["localhost"]'.
+    allowed_hosts: list[str] = Field(
+        default_factory=lambda: ["localhost", "127.0.0.1", "::1", "backend"]
+    )
+
     @property
     def lake_dir(self) -> Path:
         """Roten för datasjön (Parquet-filer per källa och dataset)."""

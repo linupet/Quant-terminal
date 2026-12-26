@@ -168,6 +168,22 @@ jobs:
           test "$code" = "422"
           grep -q "okända parametrar topn" /tmp/bt.json
 
+      - name: Skydd för det lokala API:t genom nginx (#54)
+        run: |
+          post() {
+            curl -s -o /tmp/sec.json -w '%{http_code}' -X POST http://127.0.0.1:8080/api/backtests \
+              -H 'Content-Type: application/json' -d '{"strategy": "momentum"}' "$@"
+          }
+          # Terminalen själv (samma ursprung som webbläsaren skickar): når API:t, tom datasjö ger 409.
+          test "$(post -H 'Origin: http://127.0.0.1:8080')" = "409"
+          # En annan webbsida: nekas.
+          test "$(post -H 'Origin: https://evil.example')" = "403"
+          test "$(post -H 'Sec-Fetch-Site: cross-site')" = "403"
+          # DNS-rebinding: en främmande domän som pekar på 127.0.0.1 nekas.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example:8080' http://127.0.0.1:8080/api/data/status)" = "403"
+          # Formulär från en annan sida: nekas.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d 'strategy=momentum' http://127.0.0.1:8080/api/backtests)" = "415"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
