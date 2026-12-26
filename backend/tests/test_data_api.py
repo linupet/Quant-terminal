@@ -11,6 +11,8 @@ from quant_terminal.data.models import DailyBar
 from quant_terminal.data.sync import SyncResult, write_status
 from quant_terminal.settings import Settings
 
+BASE = "http://localhost"  # API:t godkänner bara kända värdnamn (#54)
+
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = Path(__file__).parent / "fixtures" / "tiingo" / "syntetisk_split_utdelning.json"
 
@@ -45,7 +47,7 @@ def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
 
 @pytest.fixture
 def client(settings: Settings) -> TestClient:
-    return TestClient(create_app(settings))
+    return TestClient(create_app(settings), base_url=BASE)
 
 
 @pytest.fixture

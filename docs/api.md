@@ -28,6 +28,21 @@ curl 'http://localhost:8080/api/data/prices?tickers=NVDA&start=2026-12-01'
 - **Validering:** snapshot-id och universumnamn kontrolleras mot strikta mönster innan de används i en filsökväg, så att sökvägsmanipulation avvisas. Tickers valideras också.
 - **Bara lokalt:** API:t har ingen inloggning än (en användare, bundet till 127.0.0.1). Datamodellen förbereds för flera användare i Fas 5.
 
+### Skydd mot andra webbsidor (#54)
+
+Att porten bara nås från den egna datorn räcker inte. En vanlig webbsida i samma webbläsare kan skicka anrop till `localhost`. Mellanlagret i `backend/src/quant_terminal/api/security.py` stänger de vägarna:
+
+| Kontroll | Gäller | Skyddar mot | Svar |
+|---|---|---|---|
+| **Host** måste vara `localhost`, `127.0.0.1`, `::1` eller `backend` | alla anrop och WebSocket | DNS-rebinding, där en främmande domän pekas om till 127.0.0.1 | `403` |
+| **Origin** måste vara samma ursprung som terminalen, och `Sec-Fetch-Site: cross-site` nekas | POST, PUT, PATCH, DELETE och WebSocket | att en annan sida startar körningar eller öppnar en WebSocket | `403` (WebSocket stängs med kod 1008) |
+| **Content-Type** måste vara `application/json` | POST, PUT, PATCH | formulär och text, som andra sidor kan skicka utan förhandsfråga | `415` |
+
+- Läsning (GET) kräver ingen Origin. En annan sida kan skicka anropet, men inte läsa svaret, eftersom API:t inte skickar några CORS-rubriker.
+- Anrop utan Origin godkänns, eftersom webbläsare alltid skickar Origin för ändrande anrop och WebSocket. `curl`, `qt`-kommandona och testerna fungerar därför som förut.
+- Fler värdnamn kan läggas till med `ALLOWED_HOSTS` i `.env`, som en JSON-lista, till exempel `ALLOWED_HOSTS='["localhost","127.0.0.1","::1","backend","terminal.lan"]'`.
+- nginx skickar vidare webbläsarens Host med porten (`$http_host`), så att den kan jämföras med Origin.
+
 ## TypeScript-typer för frontend
 
 Frontendens typer genereras från API:ets OpenAPI-schema, så att frontend och backend inte kan glida isär:

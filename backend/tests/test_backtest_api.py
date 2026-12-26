@@ -15,6 +15,8 @@ from quant_terminal.data.models import DailyBar
 from quant_terminal.db.session import upgrade
 from quant_terminal.settings import Settings, get_settings
 
+BASE = "http://localhost"  # API:t godkänner bara kända värdnamn (#54)
+
 REPO = Path(__file__).resolve().parents[2]
 TICKERS = ["NVDA", "AMD", "AVGO", "TXN", "SMH", "SPY"]
 
@@ -52,7 +54,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, s
 @pytest.fixture
 def client(env: dict[str, str]) -> Iterator[TestClient]:
     app = create_app(Settings())
-    with TestClient(app) as c:
+    with TestClient(app, base_url=BASE) as c:
         yield c
     registry = getattr(app.state, "registry", None)
     if registry is not None:
@@ -158,7 +160,7 @@ def test_okand_och_ogiltig_korning(client: TestClient) -> None:
 
 def test_omigrerad_databas_ger_503(env: dict[str, str], tmp_path: Path) -> None:
     settings = Settings(qt_database_url=f"sqlite:///{tmp_path / 'tom.sqlite'}")  # type: ignore[arg-type]
-    with TestClient(create_app(settings)) as c:
+    with TestClient(create_app(settings), base_url=BASE) as c:
         r = c.get("/api/backtests")
     assert r.status_code == 503
     assert "qt db upgrade" in r.json()["detail"]
@@ -167,7 +169,7 @@ def test_omigrerad_databas_ger_503(env: dict[str, str], tmp_path: Path) -> None:
 
 def test_tom_datasjo_ger_409(env: dict[str, str], tmp_path: Path) -> None:
     settings = Settings(data_dir=tmp_path / "tom")
-    with TestClient(create_app(settings)) as c:
+    with TestClient(create_app(settings), base_url=BASE) as c:
         r = c.post("/api/backtests", json=MOMENTUM)
     assert r.status_code == 409
     assert "qt data sync" in r.json()["detail"]
