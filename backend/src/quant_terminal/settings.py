@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = Field(default=5432, ge=1, le=65535)
 
+    # Ersätter Postgres-adressen, till exempel en SQLite-fil i tester (QT_DATABASE_URL).
+    qt_database_url: SecretStr | None = None
+
     # Krävs först för datasynken i Fas 1.
     tiingo_api_key: SecretStr | None = None
     sec_user_agent: str | None = None
@@ -71,6 +74,8 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> str:
         """Anslutningssträng till Postgres (innehåller lösenordet, logga aldrig)."""
+        if self.qt_database_url is not None:
+            return self.qt_database_url.get_secret_value()
         password = self.postgres_password.get_secret_value()
         return (
             f"postgresql://{self.postgres_user}:{password}"

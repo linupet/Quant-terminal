@@ -1,5 +1,15 @@
-// Typad klient för backendens data-API. Typerna genereras från OpenAPI-schemat (make api-types).
-import type { PricesOut, QualityOut, SnapshotOut, StatusOut, Universe } from './schema'
+// Typad klient för backendens data- och backtest-API. Typerna genereras från OpenAPI-schemat (make api-types).
+import type {
+  PricesOut,
+  QualityOut,
+  RunDetailOut,
+  RunRequest,
+  RunSummaryOut,
+  SnapshotOut,
+  StatusOut,
+  StrategyOut,
+  Universe,
+} from './schema'
 
 export class ApiError extends Error {
   readonly status: number
@@ -25,16 +35,29 @@ function detailMessage(body: unknown, status: number): string {
 }
 
 export function createApi(fetchFn: typeof fetch = fetch, baseUrl = '') {
+  async function parse<T>(response: Response): Promise<T> {
+    const body: unknown = await response.json().catch(() => null)
+    if (!response.ok) throw new ApiError(response.status, detailMessage(body, response.status))
+    return body as T
+  }
+
   async function get<T>(path: string, params: Params = {}): Promise<T> {
     const query = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined) query.set(key, String(value))
     }
     const qs = query.toString()
-    const response = await fetchFn(`${baseUrl}${path}${qs ? `?${qs}` : ''}`)
-    const body: unknown = await response.json().catch(() => null)
-    if (!response.ok) throw new ApiError(response.status, detailMessage(body, response.status))
-    return body as T
+    return parse<T>(await fetchFn(`${baseUrl}${path}${qs ? `?${qs}` : ''}`))
+  }
+
+  async function post<T>(path: string, body: unknown): Promise<T> {
+    return parse<T>(
+      await fetchFn(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    )
   }
 
   return {
@@ -57,6 +80,11 @@ export function createApi(fetchFn: typeof fetch = fetch, baseUrl = '') {
         adjusted: opts.adjusted,
         snapshot: opts.snapshot,
       }),
+    strategies: () => get<StrategyOut[]>('/api/backtests/strategies'),
+    backtests: (opts: { strategy?: string; limit?: number } = {}) =>
+      get<RunSummaryOut[]>('/api/backtests', opts),
+    backtest: (id: string) => get<RunDetailOut>(`/api/backtests/${encodeURIComponent(id)}`),
+    runBacktest: (request: RunRequest) => post<RunDetailOut>('/api/backtests', request),
   }
 }
 

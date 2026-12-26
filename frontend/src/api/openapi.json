@@ -65,6 +65,64 @@
         "title": "BudgetOut",
         "type": "object"
       },
+      "EngineConfigOut": {
+        "description": "Motorinställningar för en körning.",
+        "properties": {
+          "allow_short": {
+            "title": "Allow Short",
+            "type": "boolean"
+          },
+          "commission_bps": {
+            "title": "Commission Bps",
+            "type": "number"
+          },
+          "delay_days": {
+            "title": "Delay Days",
+            "type": "integer"
+          },
+          "max_gross": {
+            "title": "Max Gross",
+            "type": "number"
+          },
+          "slippage_bps": {
+            "title": "Slippage Bps",
+            "type": "number"
+          }
+        },
+        "required": [
+          "delay_days",
+          "commission_bps",
+          "slippage_bps",
+          "max_gross",
+          "allow_short"
+        ],
+        "title": "EngineConfigOut",
+        "type": "object"
+      },
+      "EquityPointOut": {
+        "description": "En dag på kapitalkurvan.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "drawdown": {
+            "title": "Drawdown",
+            "type": "number"
+          },
+          "equity": {
+            "title": "Equity",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "equity",
+          "drawdown"
+        ],
+        "title": "EquityPointOut",
+        "type": "object"
+      },
       "FindingOut": {
         "description": "Ett kvalitetsfynd.",
         "properties": {
@@ -139,6 +197,25 @@
         "title": "Health",
         "type": "object"
       },
+      "HoldingOut": {
+        "description": "Ett innehav vid periodens slut.",
+        "properties": {
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ticker",
+          "weight"
+        ],
+        "title": "HoldingOut",
+        "type": "object"
+      },
       "Member": {
         "additionalProperties": false,
         "description": "Ett bolag i universumet.",
@@ -167,6 +244,297 @@
           "in_etfs"
         ],
         "title": "Member",
+        "type": "object"
+      },
+      "MetricsOut": {
+        "description": "Nyckeltal. Odefinierade värden är null och förklaras i notes.",
+        "properties": {
+          "alpha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "beta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "calmar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calmar"
+          },
+          "costs_per_year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costs Per Year"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "information_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Ratio"
+          },
+          "max_drawdown": {
+            "title": "Max Drawdown",
+            "type": "number"
+          },
+          "max_drawdown_days": {
+            "title": "Max Drawdown Days",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "sortino": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortino"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "total_return": {
+            "title": "Total Return",
+            "type": "number"
+          },
+          "tracking_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Error"
+          },
+          "turnover_per_year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turnover Per Year"
+          },
+          "volatility": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          }
+        },
+        "required": [
+          "days",
+          "start",
+          "end",
+          "total_return",
+          "cagr",
+          "volatility",
+          "sharpe",
+          "sortino",
+          "max_drawdown",
+          "max_drawdown_days",
+          "calmar",
+          "turnover_per_year",
+          "costs_per_year",
+          "win_rate",
+          "benchmark",
+          "beta",
+          "alpha",
+          "tracking_error",
+          "information_ratio",
+          "notes"
+        ],
+        "title": "MetricsOut",
+        "type": "object"
+      },
+      "ParamOut": {
+        "description": "En parameter för en strategi.",
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "default": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Default"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "default",
+          "description",
+          "minimum",
+          "maximum",
+          "choices"
+        ],
+        "title": "ParamOut",
         "type": "object"
       },
       "PriceSeries": {
@@ -334,6 +702,491 @@
         "title": "QualityOut",
         "type": "object"
       },
+      "RunDetailOut": {
+        "description": "En körning med inställningar, nyckeltal, kapitalkurva och slutinnehav.",
+        "properties": {
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "code_hash": {
+            "title": "Code Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "engine_config": {
+            "$ref": "#/components/schemas/EngineConfigOut"
+          },
+          "engine_hash": {
+            "title": "Engine Hash",
+            "type": "string"
+          },
+          "equity": {
+            "items": {
+              "$ref": "#/components/schemas/EquityPointOut"
+            },
+            "title": "Equity",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "git_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Git Commit"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingOut"
+            },
+            "title": "Holdings",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          },
+          "trades": {
+            "title": "Trades",
+            "type": "integer"
+          },
+          "universe": {
+            "title": "Universe",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "status",
+          "strategy",
+          "params",
+          "universe",
+          "snapshot",
+          "sharpe",
+          "cagr",
+          "total_return",
+          "max_drawdown",
+          "error",
+          "finished_at",
+          "start",
+          "end",
+          "benchmark",
+          "engine_config",
+          "git_commit",
+          "code_hash",
+          "engine_hash",
+          "metrics",
+          "warnings",
+          "equity",
+          "holdings",
+          "trades"
+        ],
+        "title": "RunDetailOut",
+        "type": "object"
+      },
+      "RunRequest": {
+        "description": "En backtest att köra. Allt utom strategin har standardvärden enligt ADR-0004.",
+        "properties": {
+          "allow_short": {
+            "default": false,
+            "title": "Allow Short",
+            "type": "boolean"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z][A-Z0-9]{0,5}([.-][A-Z0-9]{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "SMH",
+            "title": "Benchmark"
+          },
+          "commission_bps": {
+            "default": 1.0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Commission Bps",
+            "type": "number"
+          },
+          "delay_days": {
+            "default": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Delay Days",
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "max_gross": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Max Gross",
+            "type": "number"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "examples": [
+              {
+                "top_n": 5
+              }
+            ],
+            "title": "Params",
+            "type": "object"
+          },
+          "slippage_bps": {
+            "default": 5.0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "type": "number"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "strategy": {
+            "examples": [
+              "momentum"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{1,63}$",
+            "title": "Strategy",
+            "type": "string"
+          },
+          "universe": {
+            "default": "us_semiconductors",
+            "pattern": "^[a-z][a-z0-9_]{1,63}$",
+            "title": "Universe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy"
+        ],
+        "title": "RunRequest",
+        "type": "object"
+      },
+      "RunSummaryOut": {
+        "description": "En körning i listan.",
+        "properties": {
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          },
+          "universe": {
+            "title": "Universe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "status",
+          "strategy",
+          "params",
+          "universe",
+          "snapshot",
+          "sharpe",
+          "cagr",
+          "total_return",
+          "max_drawdown",
+          "error"
+        ],
+        "title": "RunSummaryOut",
+        "type": "object"
+      },
       "SnapshotOut": {
         "description": "En version i datasjön.",
         "properties": {
@@ -477,6 +1330,38 @@
           "budget"
         ],
         "title": "StatusOut",
+        "type": "object"
+      },
+      "StrategyOut": {
+        "description": "En strategi som kan köras.",
+        "properties": {
+          "allow_short": {
+            "title": "Allow Short",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/components/schemas/ParamOut"
+            },
+            "title": "Params",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "allow_short",
+          "params"
+        ],
+        "title": "StrategyOut",
         "type": "object"
       },
       "SyncStatusOut": {
@@ -673,6 +1558,183 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/backtests": {
+      "get": {
+        "description": "Sparade körningar, nyast först (svepens varianter ingår inte).",
+        "operationId": "runs_api_backtests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{1,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Strategy"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummaryOut"
+                  },
+                  "title": "Response Runs Api Backtests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Runs",
+        "tags": [
+          "backtests"
+        ]
+      },
+      "post": {
+        "description": "Kör en backtest och sparar den. Svarar när körningen är klar (oftast under en sekund).",
+        "operationId": "create_run_api_backtests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Run",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/backtests/strategies": {
+      "get": {
+        "description": "Alla strategier med parametrar, standardvärden och gränser.",
+        "operationId": "strategies_api_backtests_strategies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StrategyOut"
+                  },
+                  "title": "Response Strategies Api Backtests Strategies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Strategies",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/backtests/{run_id}": {
+      "get": {
+        "description": "En körning med nyckeltal, kapitalkurva, drawdown och slutinnehav.",
+        "operationId": "run_detail_api_backtests__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Detail",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
     "/api/data/prices": {
       "get": {
         "description": "Dagspriser ur senaste godkända version (eller angiven `snapshot`).\n\nMed `adjusted=true` (standard) är priserna justerade för splittar och utdelningar\noch volymen för splittar, relativt versionens sista dag.",

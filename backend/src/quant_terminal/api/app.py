@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from quant_terminal import __version__
+from quant_terminal.api.backtest_routes import router as backtest_router
 from quant_terminal.api.data_routes import router as data_router
 from quant_terminal.settings import Settings, get_settings
 
@@ -33,6 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.include_router(data_router)
+    app.include_router(backtest_router)
 
     @app.get("/health")
     def health() -> Health:

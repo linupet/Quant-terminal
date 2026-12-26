@@ -1,0 +1,107 @@
+# Backtester
+
+Så testar du en strategi mot historiken: från kommandoraden, med svep över parametrar och via API:t. Konventionerna står i [ADR-0004](adr/0004-backtestkonventioner.md) och registret i [Körregistret](korregister.md).
+
+## Kom igång
+
+Datasjön och databasen finns i Docker, så kommandona körs i backend-containern:
+
+```sh
+docker compose exec backend qt bt strategies                 # strategier och parametrar
+docker compose exec backend qt bt run momentum               # kör med standardvärden
+docker compose exec backend qt bt run momentum --param top_n=3 --param lookback=126
+docker compose exec backend qt bt list                       # sparade körningar
+docker compose exec backend qt bt show <id>                  # en körning i detalj
+docker compose exec backend qt bt reproduce <id>             # kör om och jämför byte för byte
+```
+
+Varje körning sparas automatiskt med id, inställningar, nyckeltal och resultatfiler.
+
+## Inställningar för alla körningar
+
+| Flagga | Standard | Betydelse |
+|---|---|---|
+| `--param namn=värde` | strategins standard | Parameter, kan upprepas. Okända namn och värden utanför gränserna ger fel. |
+| `--start`, `--end` | hela historiken | Period, `ÅÅÅÅ-MM-DD` |
+| `--snapshot` | senaste godkända | Datasjöns version |
+| `--delay` | 1 | Handelsdagar mellan signal och handel, minst 1 |
+| `--commission-bps`, `--slippage-bps` | 1 och 5 | Kostnad i baspunkter på handlad andel av portföljen |
+| `--max-gross` | 1,0 | Högsta summa av absoluta vikter |
+| `--allow-short` | nej | Tillåt negativa vikter. Sätts automatiskt för strategier som blankar. |
+| `--benchmark`, `--no-benchmark` | SMH | Referens för beta, alfa, tracking error och information ratio |
+
+## Strategierna
+
+| Namn | Idé | Viktiga parametrar |
+|---|---|---|
+| `momentum` | De N bolag som stigit mest från ett år till en månad före beslutet, lika vikt, ombalansering första handelsdagen varje månad | `lookback` 252, `skip` 21, `top_n` 5 |
+| `relativ_styrka` | Håll SMH när kvoten SMH/SPY (eller SMH:s pris, `mode=absolut`) ligger över sitt glidande medelvärde, annars kassa | `sma_days` 200, `mode`, `band` |
+| `parhandel` | Blanka det dyra och köp det billiga av två bolag när z-värdet för log-spreaden är stort, stäng när det normaliserats | `a` AMAT, `b` LRCX, `window` 60, `entry_z` 2, `exit_z` 0,5, `stop_z` 4 |
+
+En ny strategi skrivs som en klass i `backend/src/quant_terminal/backtest/strategies/` och registreras med `@register`. Den måste klara kontrollen av framåtblickande (se nedan).
+
+## Nyckeltalen
+
+| Nyckeltal | Definition |
+|---|---|
+| CAGR | Årlig avkastning, geometrisk, 252 handelsdagar per år |
+| Volatilitet | Standardavvikelse för dagsavkastningen × √252 |
+| Sharpe | Medelavkastning / standardavvikelse × √252, med riskfri ränta 0 % (kassa ger 0 % i motorn) |
+| Sortino | Som Sharpe, men delat med nedsidesavvikelsen |
+| Max drawdown | Största fallet från en tidigare topp, räknat från startkapitalet |
+| Calmar | CAGR / \|max drawdown\| |
+| Omsättning per år | Summan av handlade andelar per år (2,0 = hela portföljen byts en gång) |
+| Andel vinstdagar | Bland dagar med avkastning skild från noll |
+| Beta, alfa | Mot referensen. Alfa är i årstakt. |
+| Tracking error, information ratio | Spridningen i, och årstakten för, avkastningen utöver referensen |
+
+Ett nyckeltal som inte går att räkna, till exempel Sharpe för en serie helt utan variation, visas som `-` och förklaras under tabellen.
+
+## Parametersvep
+
+```sh
+docker compose exec backend qt bt sweep momentum --grid lookback=126:252:21 --grid top_n=3,5,8 --param skip=21
+```
+
+- `--grid namn=värden` som lista (`3,5,8`) eller intervall `start:stopp:steg`, där stoppet ingår om steget når dit.
+- `--param` låser en parameter till ett värde.
+- `--workers` sätter antal processer (standard: alla kärnor), `--top` hur många som visas och `--by` sorteringen (standard `sharpe`).
+
+Hela resultattabellen sparas, och varje variant räknas i registret. Svepet varnar när 20 eller fler varianter av strategin har prövats totalt: ju fler varianter, desto troligare är det att den bästa bara hade tur. Pröva den bästa på en period som inte ingick i svepet.
+
+## Kontroll av framåtblickande
+
+```sh
+docker compose exec backend qt bt lookahead momentum
+```
+
+Strategin körs om med framtiden borttagen och med framtiden kraftigt förvrängd. Besluten fram till varje brytdag måste bli exakt desamma. Varje strategi har dessutom ett test som kör kontrollen på syntetisk data.
+
+## API
+
+API:t nås på `http://localhost:8080/api/...` och dokumenteras interaktivt på `http://localhost:8080/api/docs`.
+
+| Anrop | Svar |
+|---|---|
+| `GET /api/backtests/strategies` | Strategier med parametrar, standardvärden och gränser |
+| `POST /api/backtests` | Kör en backtest och sparar den. Svarar med detaljerna (201). |
+| `GET /api/backtests?strategy=&limit=` | Sparade körningar, nyast först |
+| `GET /api/backtests/{id}` | Inställningar, nyckeltal, kapitalkurva med drawdown och slutinnehav |
+
+Exempel:
+
+```sh
+curl -s -X POST http://localhost:8080/api/backtests \
+  -H 'Content-Type: application/json' \
+  -d '{"strategy": "momentum", "params": {"top_n": 3}}'
+```
+
+Felaktiga parametrar ger `422` med en förklaring, till exempel `momentum: okända parametrar topn (tillgängliga: lookback, skip, top_n)`. Om datasjön saknar en godkänd version blir svaret `409`, och om databasen inte nås `503`.
+
+Kommandoraden och API:t använder samma register, så en körning som startas på ena stället syns på det andra. TypeScript-typerna för frontend genereras med `make api-types`.
+
+## Begränsningar att känna till
+
+- **Överlevnadsbias.** Universumet bygger på dagens beståndsdelar i SMH och SOXX. Bolag som försvunnit saknas, så historisk avkastning blir för hög. Varningen följer med varje körning.
+- **Handel till stängningskurs** dagen efter signalen, utan hänsyn till volym eller marknadspåverkan utöver slippage.
+- **Kassa ger 0 %**, och blankning kostar inget utöver courtage och slippage (ingen låneavgift).

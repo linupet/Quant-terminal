@@ -152,6 +152,22 @@ jobs:
           docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from runs"' | grep -qx 0
           docker compose exec -T backend sh -c 'mkdir -p /app/data/runs && test -w /app/data/runs'
 
+      - name: Backtest-API och kommandot qt bt (#43)
+        run: |
+          docker compose exec -T backend qt bt strategies | grep -q "^momentum:"
+          test "$(curl -fsS http://127.0.0.1:8080/api/backtests)" = "[]"
+          curl -fsS http://127.0.0.1:8080/api/backtests/strategies | grep -q '"name":"parhandel"'
+          # Tom datasjö: begripligt fel i stället för krasch, även genom nginx.
+          code=$(curl -s -o /tmp/bt.json -w '%{http_code}' -X POST http://127.0.0.1:8080/api/backtests \
+            -H 'Content-Type: application/json' -d '{"strategy": "momentum"}')
+          cat /tmp/bt.json; echo
+          test "$code" = "409"
+          grep -q "qt data sync" /tmp/bt.json
+          code=$(curl -s -o /tmp/bt.json -w '%{http_code}' -X POST http://127.0.0.1:8080/api/backtests \
+            -H 'Content-Type: application/json' -d '{"strategy": "momentum", "params": {"topn": 5}}')
+          test "$code" = "422"
+          grep -q "okända parametrar topn" /tmp/bt.json
+
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
 

@@ -13,6 +13,8 @@ SETTINGS_ENV = (
     "TIINGO_API_KEY",
     "SEC_USER_AGENT",
     "DATA_DIR",
+    "QT_DATABASE_URL",
+    "GIT_COMMIT",
 )
 
 
