@@ -13,6 +13,7 @@ from datetime import date, datetime
 from typing import Annotated, Any
 
 import numpy as np
+import pandas as pd
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
 
@@ -22,7 +23,7 @@ from quant_terminal.backtest.metrics import drawdown
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data
 from quant_terminal.backtest.service import build_spec, open_lake, open_registry, strategy_info
 from quant_terminal.backtest.strategy import StrategyError, get_strategy, list_strategies
-from quant_terminal.data.lake import LakeError
+from quant_terminal.data.lake import DataLake, LakeError
 from quant_terminal.db.models import Run
 from quant_terminal.settings import Settings
 from quant_terminal.universe import UniverseError
@@ -139,6 +140,13 @@ class EquityPointOut(BaseModel):
     drawdown: float
 
 
+class BenchmarkPointOut(BaseModel):
+    """Referensens kapitalkurva en dag, köpt till samma stängning som portföljen."""
+
+    day: str
+    equity: float
+
+
 class HoldingOut(BaseModel):
     """Ett innehav vid periodens slut."""
 
@@ -161,6 +169,9 @@ class RunDetailOut(RunSummaryOut):
     metrics: MetricsOut | None
     warnings: list[str]
     equity: list[EquityPointOut]
+    benchmark_equity: list[BenchmarkPointOut] = Field(
+        description="Referensen (t.ex. SMH) på samma dagar, startar på 1,0. Tom om den saknas."
+    )
     holdings: list[HoldingOut]
     trades: int
 
@@ -216,8 +227,36 @@ def _summary(run: Run) -> dict[str, Any]:
     }
 
 
-def _detail(registry: RunRegistry, run: Run) -> RunDetailOut:
+def _benchmark_equity(
+    settings: Settings, run: Run, days: pd.DatetimeIndex
+) -> list[BenchmarkPointOut]:
+    """Referensens kapitalkurva ur samma version av datasjön som körningen."""
+    if not run.benchmark or len(days) == 0:
+        return []
+    try:
+        df = DataLake(settings.lake_dir).prices(
+            [run.benchmark], days[0].date(), days[-1].date(), adjusted=True, snapshot=run.snapshot
+        )
+    except (LakeError, OSError, ValueError):
+        return []  # versionen finns inte längre, eller referensen saknas
+    if df.empty:
+        return []
+    close = df.set_index(pd.to_datetime(df["day"]))["adj_close"].astype(float)
+    aligned = close.reindex(days).ffill()
+    first = aligned.iloc[0]
+    if not np.isfinite(first) or first <= 0:
+        return []
+    curve = aligned / first
+    return [
+        BenchmarkPointOut(day=str(d.date()), equity=float(v))
+        for d, v in curve.items()
+        if np.isfinite(v)
+    ]
+
+
+def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut:
     equity: list[EquityPointOut] = []
+    benchmark: list[BenchmarkPointOut] = []
     holdings: list[HoldingOut] = []
     trades = 0
     if run.status == "done":
@@ -228,6 +267,7 @@ def _detail(registry: RunRegistry, run: Run) -> RunDetailOut:
             EquityPointOut(day=str(d.date()), equity=float(e), drawdown=float(x))
             for d, e, x in zip(returns.index, returns["equity"], dd, strict=True)
         ]
+        benchmark = _benchmark_equity(settings, run, pd.DatetimeIndex(returns.index))
         last = art["weights"].iloc[-1] if len(art["weights"]) else None
         if last is not None:
             held = last[np.abs(last) > EPS].sort_values(ascending=False)
@@ -247,6 +287,7 @@ def _detail(registry: RunRegistry, run: Run) -> RunDetailOut:
         metrics=MetricsOut(**run.metrics) if run.metrics else None,
         warnings=list(run.warnings),
         equity=equity,
+        benchmark_equity=benchmark,
         holdings=holdings,
         trades=trades,
     )
@@ -281,7 +322,7 @@ def run_detail(
     """En körning med nyckeltal, kapitalkurva, drawdown och slutinnehav."""
     registry = _registry(request)
     try:
-        return _detail(registry, registry.get(run_id))
+        return _detail(registry, registry.get(run_id), request.app.state.settings)
     except RegistryError as exc:
         raise HTTPException(404, str(exc)) from exc
 
@@ -323,4 +364,4 @@ def create_run(request: Request, body: RunRequest) -> RunDetailOut:
         outcome = registry.run(spec, data)
     except (StrategyError, BacktestError) as exc:
         raise HTTPException(422, str(exc)) from exc
-    return _detail(registry, registry.get(outcome.run_id))
+    return _detail(registry, registry.get(outcome.run_id), settings)

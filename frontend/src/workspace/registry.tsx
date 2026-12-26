@@ -1,5 +1,6 @@
 import type { IDockviewPanelProps } from 'dockview-react'
 import type { FunctionComponent } from 'react'
+import { ChartPanel } from '../panels/ChartPanel'
 import { HelpPanel } from '../panels/HelpPanel'
 import { Placeholder } from '../panels/Placeholder'
 import { ErrorBoundary } from '../shell/ErrorBoundary'
@@ -20,7 +21,7 @@ export const PANELS: Registry = {
   },
   chart: {
     title: (p) => `GRAF ${p.ticker}`,
-    component: ({ params }) => <Placeholder title={`Graf ${params.ticker}`} issue={57} />,
+    component: ({ params }) => <ChartPanel ticker={params.ticker} />,
   },
   runs: {
     title: () => 'KÖRNINGAR',

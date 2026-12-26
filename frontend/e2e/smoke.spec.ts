@@ -3,9 +3,16 @@ import { expect, test, type ConsoleMessage } from '@playwright/test'
 test('terminalen startar utan fel och visar status från backend', async ({ page }) => {
   const problems: string[] = []
   page.on('console', (msg: ConsoleMessage) => {
-    if (msg.type() === 'error') problems.push(msg.text())
+    // Webbläsarens egen rad om ett 404-svar räknas inte: en tom datasjö ger med rätta 404.
+    // Serverfel fångas i stället nedan, och JavaScript-fel via pageerror.
+    if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+      problems.push(msg.text())
+    }
   })
   page.on('pageerror', (err) => problems.push(err.message))
+  page.on('response', (res) => {
+    if (res.status() >= 500) problems.push(`${res.status()} ${res.url()}`)
+  })
   // Allt ska komma från den egna datorn: inga anrop till CDN eller andra värdar.
   const foreign: string[] = []
   page.on('request', (req) => {
@@ -70,4 +77,25 @@ test('kommandofältet öppnar paneler', async ({ page }) => {
   await input.fill('XYZ GO')
   await input.press('Enter')
   await expect(page.getByRole('alert').filter({ hasText: 'Okänd ticker XYZ' })).toBeVisible()
+})
+
+test('grafen ritas, eller förklarar att datasjön är tom', async ({ page, request }) => {
+  const status = await (await request.get('/api/data/status')).json()
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  const panel = page.locator('.chart-panel').first()
+  await expect(panel.locator('.chart-ticker')).toHaveText('NVDA')
+  if (status.current === null) {
+    await expect(panel.getByRole('alert')).toContainText('qt data sync')
+  } else {
+    await expect(panel.locator('canvas').first()).toBeVisible()
+    await expect(panel.getByRole('button', { name: '1Y' })).toHaveAttribute('aria-pressed', 'true')
+    await panel.getByRole('button', { name: 'MAX' }).click()
+    await expect(panel.getByRole('button', { name: 'MAX' })).toHaveAttribute('aria-pressed', 'true')
+  }
+  // TradingViews attribution (licenskrav) är en länk i grafen, inget som laddas från nätet.
+  if (status.current !== null) {
+    await expect(panel.locator('a[href*="tradingview.com"]')).toHaveCount(1)
+  }
 })
