@@ -22,9 +22,11 @@ from quant_terminal.backtest.service import (
     parse_params,
     run_report,
     run_significance,
+    validation_policy,
 )
 from quant_terminal.backtest.strategy import get_strategy, list_strategies
 from quant_terminal.backtest.sweep import SweepError, parse_grid, run_sweep
+from quant_terminal.backtest.validation import apply_holdout
 from quant_terminal.settings import Settings, get_settings
 
 
@@ -42,7 +44,16 @@ def _local(ts: datetime) -> str:
     return ts.astimezone(ZoneInfo(get_settings().display_tz)).strftime("%Y-%m-%d %H:%M")
 
 
-def _spec_from_args(args: argparse.Namespace) -> RunSpec:
+def _spec_from_args(args: argparse.Namespace, *, holdout_rules: bool = True) -> RunSpec:
+    """Specifikationen från argumenten, med testperioden avskild om inte --holdout anges."""
+    spec = _raw_spec(args)
+    if not holdout_rules:
+        return spec
+    policy = validation_policy(get_settings())
+    return apply_holdout(spec, policy, use_holdout=getattr(args, "holdout", False))
+
+
+def _raw_spec(args: argparse.Namespace) -> RunSpec:
     return build_spec(
         args.strategy,
         parse_params(args.param),
@@ -84,16 +95,23 @@ def _run(args: argparse.Namespace) -> int:
     spec = _spec_from_args(args)
     get_strategy(spec.strategy).resolve_params(spec.params)  # fel parametrar före dataladdning
     lake = open_lake(settings)
+    policy = validation_policy(settings)
     with _registry(settings) as registry:
         data = load_data(spec, lake)
-        outcome = registry.run(spec, data)
+        outcome = registry.run(spec, data, holdout_start=policy.holdout_start)
         print(f"Körning {outcome.run_id}: {spec.strategy} på {data.snapshot}")
+        if spec.holdout:
+            print(f"Testperioden (från {policy.holdout_start}) ingår. Tittan har registrerats.")
+        elif policy.holdout_start is not None:
+            print(
+                f"Testperioden från {policy.holdout_start} ingår inte (--holdout för att ta med)."
+            )
         print("Parametrar: " + ", ".join(f"{k}={v}" for k, v in outcome.spec.params.items()))
         if spec.start:
             print(f"Signalerna har data från {data.days[0].date()}, handeln börjar {spec.start}.")
         for line in format_metrics(outcome.metrics.to_dict()):
             print(line)
-        for warning in data.warnings:
+        for warning in outcome.warnings:
             print(f"Varning: {warning}")
         print(f"Visa igen: qt bt show {outcome.run_id}")
         return 0
@@ -131,6 +149,8 @@ def _show(args: argparse.Namespace) -> int:
         print("Parametrar: " + ", ".join(f"{k}={v}" for k, v in run.params.items()))
         print(f"Data:       {run.universe}, version {run.snapshot}")
         period = f"{run.start or 'början'} till {run.end or 'slutet'}"
+        if run.holdout:
+            period += " (med testperioden)"
         print(f"Period:     {period}")
         if run.start:
             note = (
@@ -232,6 +252,41 @@ def _report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _holdout(args: argparse.Namespace) -> int:
+    """Visar testperioden och vilka tittar som har gjorts på den."""
+    policy = validation_policy(get_settings())
+    if policy.holdout_start is None:
+        print("Ingen testperiod är satt (config/validation.toml, [holdout] start).")
+    else:
+        print(
+            f"Testperioden börjar {policy.holdout_start}. Utveckling och svep slutar "
+            f"{policy.last_development_day}."
+        )
+    with _registry() as registry:
+        looks = registry.holdout_looks(args.strategy)
+    if not looks:
+        who = f" för {args.strategy}" if args.strategy else ""
+        print(f"Inga tittar{who} än.")
+        return 0
+    counts: dict[str, int] = {}
+    for look in looks:
+        counts[look.strategy] = counts.get(look.strategy, 0) + 1
+    print(f"{'Tid':<16} {'Strategi':<15} {'Körning':<24} {'Kod':<12} Parametrar")
+    for look in looks:
+        params = ", ".join(f"{k}={v}" for k, v in look.params.items())
+        print(
+            f"{_local(look.created_at):<16} {look.strategy:<15} {look.run_id:<24} "
+            f"{look.code_hash[:12]:<12} {params}"
+        )
+    for strategy, n in sorted(counts.items()):
+        if n > 1:
+            print(
+                f"Varning: {strategy} har tittat på testperioden {n} gånger. "
+                "Den är inte längre ett oberoende test för strategin."
+            )
+    return 0
+
+
 def _reproduce(args: argparse.Namespace) -> int:
     """Kör om en körning och jämför resultatet byte för byte."""
     settings = get_settings()
@@ -300,7 +355,7 @@ def _sweep(args: argparse.Namespace) -> int:
 def _lookahead(args: argparse.Namespace) -> int:
     """Kontrollerar att strategin inte tittar framåt, på riktig data."""
     settings = get_settings()
-    spec = _spec_from_args(args)
+    spec = _spec_from_args(args, holdout_rules=False)  # visar inga resultat, bara besluten
     data = load_data(spec, open_lake(settings))
     report = check_no_lookahead(get_strategy(spec.strategy), data, spec.params, cuts=args.cuts)
     print(report.format())
@@ -338,7 +393,16 @@ def add_bt_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
 
     run = bsub.add_parser("run", help="kör en backtest och spara den")
     _add_spec_arguments(run)
+    run.add_argument(
+        "--holdout",
+        action="store_true",
+        help="ta med den avskilda testperioden (registreras som en titt)",
+    )
     run.set_defaults(func=_run)
+
+    hold = bsub.add_parser("holdout", help="testperioden och tittarna på den")
+    hold.add_argument("strategy", nargs="?", help="bara en strategi")
+    hold.set_defaults(func=_holdout)
 
     lst = bsub.add_parser("list", help="lista sparade körningar")
     lst.add_argument("--strategy")

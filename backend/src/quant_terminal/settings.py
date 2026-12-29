@@ -36,6 +36,9 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("data")
 
+    # Valideringens inställningar (testperiod m.m.). Standard: config/validation.toml.
+    validation_file: Path | None = None
+
     # Git-commit för koden som körs. Sätts vid Docker-bygget (`make up`); lokalt läses git.
     git_commit: str | None = None
 

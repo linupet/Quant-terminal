@@ -1,0 +1,10 @@
+# Validering av strategier (Fas 4). Läses av quant_terminal.backtest.validation.
+
+[holdout]
+# Den avskilda testperioden börjar här och går till datans slut. Backtester, svep och
+# walk-forward slutar dagen före om man inte uttryckligen ber om testperioden
+# (qt bt run --holdout). Varje sådan titt registreras.
+#
+# Flytta inte gränsen bakåt för att få mer data att utveckla mot: då har strategierna
+# redan sett den nya delen. Flytta den framåt först när en ny period har gått.
+start = 2025-01-01

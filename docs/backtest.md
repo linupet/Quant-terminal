@@ -80,6 +80,21 @@ Bidragen länkas med Cariños metod. Det dagliga bidraget är vikten vid föreg�
 
 Om versionen av datasjön har tagits bort visas rapporten ändå, men utan bidrag, priser och referens.
 
+## Avskild testperiod
+
+Slutet av datan, från 2025-01-01, är en **testperiod** som strategierna inte får utvecklas mot. Gränsen står i `config/validation.toml`.
+
+- `qt bt run`, svep och walk-forward slutar dagen före testperioden. Utskriften säger det, och körningen sparas med det slutdatumet.
+- Ett start- eller slutdatum inne i testperioden ger ett fel i stället för att tyst klippas.
+- `qt bt run ... --holdout` (eller `"holdout": true` i API:t) tar med testperioden. Varje sådan körning registreras som en **titt**, med strategi, parametrar och kodhash.
+- Efter mer än en titt för samma strategi visas en varning. Om strategin har ändrats efter att man såg testperioden kan den vara anpassad till den, och testperioden är då inte längre ett oberoende test.
+- Svep på testperioden är inte tillåtna. Välj variant före testperioden och kör den en gång med `--holdout`.
+- `qt bt holdout [strategi]` och `GET /api/backtests/holdout` visar gränsen och alla tittar.
+
+Gamla körningar påverkas inte. De sparades med sitt eget slutdatum och körs om precis som de gjordes.
+
+Arbetsgång: utveckla och svep före 2025, kontrollera med walk-forward, och titta på testperioden en gång när strategin är bestämd.
+
 ## Hur säker är Sharpe?
 
 `qt bt show` och rapporten visar tre mått på hur mycket man kan lita på en körnings Sharpe.
@@ -126,6 +141,7 @@ API:t nås på `http://localhost:8080/api/...` och dokumenteras interaktivt på 
 | `POST /api/backtests` | Kör en backtest och sparar den. Svarar med detaljerna (201). |
 | `GET /api/backtests?strategy=&limit=` | Sparade körningar, nyast först |
 | `GET /api/backtests/{id}` | Inställningar, nyckeltal, kapitalkurva med drawdown och slutinnehav |
+| `GET /api/backtests/holdout?strategy=` | Testperiodens gräns och alla tittar, med varningar |
 | `GET /api/backtests/{id}/report` | Resultatrapporten (se ovan). `409` om körningen inte är klar. |
 
 Exempel:

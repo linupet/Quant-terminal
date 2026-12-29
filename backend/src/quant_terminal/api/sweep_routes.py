@@ -29,9 +29,11 @@ from quant_terminal.api.backtest_routes import (
 )
 from quant_terminal.api.data_routes import SNAPSHOT_PATTERN, UNIVERSE_PATTERN
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data
-from quant_terminal.backtest.service import build_spec, open_lake
+from quant_terminal.backtest.runner import RunSpec
+from quant_terminal.backtest.service import build_spec, open_lake, validation_policy
 from quant_terminal.backtest.strategy import StrategyError, get_strategy
 from quant_terminal.backtest.sweep import METRIC_COLUMNS, SweepError, expand_grid, run_sweep
+from quant_terminal.backtest.validation import HoldoutError, apply_holdout
 from quant_terminal.settings import Settings
 
 router = APIRouter(prefix="/api", tags=["svep"])
@@ -188,20 +190,7 @@ def _run_job(
 ) -> None:
     """Kör svepet i bakgrundstråden och sparar det i registret."""
     try:
-        spec = build_spec(
-            body.strategy,
-            body.params,
-            universe=body.universe,
-            snapshot=body.snapshot,
-            start=body.start,
-            end=body.end,
-            delay_days=body.delay_days,
-            commission_bps=body.commission_bps,
-            slippage_bps=body.slippage_bps,
-            max_gross=body.max_gross,
-            allow_short=body.allow_short,
-            benchmark=body.benchmark,
-        )
+        spec = _sweep_spec(body, settings)
         data = load_data(spec, open_lake(settings))
         result = run_sweep(
             body.strategy,
@@ -227,6 +216,25 @@ def _run_job(
     finally:
         with job.lock:
             job.finished_at = datetime.now(UTC)
+
+
+def _sweep_spec(body: SweepRequest, settings: Settings) -> RunSpec:
+    """Specifikationen för svepet, som alltid slutar före testperioden."""
+    spec = build_spec(
+        body.strategy,
+        body.params,
+        universe=body.universe,
+        snapshot=body.snapshot,
+        start=body.start,
+        end=body.end,
+        delay_days=body.delay_days,
+        commission_bps=body.commission_bps,
+        slippage_bps=body.slippage_bps,
+        max_gross=body.max_gross,
+        allow_short=body.allow_short,
+        benchmark=body.benchmark,
+    )
+    return apply_holdout(spec, validation_policy(settings))
 
 
 def _validated_grid(body: SweepRequest) -> dict[str, list[Any]]:
@@ -267,6 +275,10 @@ def start_sweep(request: Request, body: SweepRequest) -> SweepJobOut:
         raise HTTPException(422, str(exc)) from exc
     if body.start and body.end and body.start > body.end:
         raise HTTPException(422, "start måste vara före eller lika med end")
+    try:
+        _sweep_spec(body, settings)  # svep får aldrig nå testperioden (#71)
+    except HoldoutError as exc:
+        raise HTTPException(422, str(exc)) from exc
     try:
         open_lake(settings)
     except RegistryError as exc:

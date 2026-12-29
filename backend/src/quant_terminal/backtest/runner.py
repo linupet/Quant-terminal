@@ -50,6 +50,8 @@ class RunSpec:
     # Uppvärmning: signalerna får använda data före `start`, handeln börjar vid `start`.
     # False bara för körningar gjorda före #51, där datan klipptes vid `start`.
     warmup: bool = True
+    # Körningen får använda den avskilda testperioden (#71). Registreras som en titt.
+    holdout: bool = False
 
     def resolved(self, strategy: Strategy, snapshot: str) -> RunSpec:
         """Med parametrarna lösta (standardvärden ifyllda) och en bestämd ögonblicksbild."""
@@ -72,6 +74,7 @@ class RunSpec:
             config=config,
             benchmark=self.benchmark,
             warmup=self.warmup,
+            holdout=self.holdout,
         )
 
     @property
@@ -90,6 +93,7 @@ class RunOutcome:
     metrics: Metrics
     artifacts_dir: Path | None
     artifacts_sha256: str | None
+    warnings: tuple[str, ...] = ()
 
 
 # --- Identitet och spårbarhet ---
