@@ -4,6 +4,7 @@ import type { RunDetailOut } from '../api/schema'
 import { toBenchmarkLine, toDrawdown, toEquityLine } from '../charts/convert'
 import { EquityChart } from '../charts/EquityChart'
 import { formatPercent, formatTime } from '../lib/format'
+import { useWorkspace } from '../workspace/WorkspaceContext'
 import { MetricsTable } from './MetricsTable'
 import { paramSummary } from './runs'
 
@@ -12,6 +13,7 @@ type Load = { id: string; run?: RunDetailOut; error?: string }
 /** En körning: nyckeltal, kapitalkurva mot referensen, slutinnehav och inställningar. */
 export function RunPanel({ id }: { id: string }) {
   const [load, setLoad] = useState<Load>({ id })
+  const { openPanel } = useWorkspace()
 
   useEffect(() => {
     let alive = true
@@ -55,6 +57,16 @@ export function RunPanel({ id }: { id: string }) {
         <span className="amber chart-ticker">{run.strategy.toUpperCase()}</span>
         <span className="muted">{paramSummary(run.params)}</span>
         <span className="status-spacer" />
+        {run.status === 'done' && (
+          <button
+            type="button"
+            className="tool-button"
+            onClick={() => openPanel('report', { id: run.id })}
+            title="Månader, drawdowns, bidrag och affärer"
+          >
+            RAPPORT
+          </button>
+        )}
         <span className={run.status === 'failed' ? 'status-error' : 'muted'}>{run.status}</span>
         <span className="muted">{formatTime(run.created_at)}</span>
       </div>

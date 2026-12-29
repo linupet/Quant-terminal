@@ -64,7 +64,7 @@ describe('förslagen', () => {
   it('tickers och kommandon efter prefix', () => {
     const values = suggest('am', CTX).map((s) => s.value)
     expect(values).toEqual(['AMD GO', 'AMAT GO'])
-    expect(suggest('r', CTX).map((s) => s.label)).toEqual(['RUNS', 'RUN <id>'])
+    expect(suggest('r', CTX).map((s) => s.label)).toEqual(['RUNS', 'RUN <id>', 'REPORT <id>'])
   })
 
   it('en exakt ticker kommer först', () => {

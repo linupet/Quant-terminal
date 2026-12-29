@@ -197,3 +197,52 @@ test('strategilabbet visar källkoden och kör ett svep i realtid', async ({ pag
   }
   expect(foreign, 'anrop till andra värdar').toEqual([])
 })
+
+test('rapporten visar värmekartan och går att skriva ut', async ({ page, request, baseURL }) => {
+  const status = await (await request.get('/api/data/status')).json()
+  test.skip(status.current === null, 'tom datasjö: ingen körning att visa')
+  const problems: string[] = []
+  page.on('console', (msg: ConsoleMessage) => {
+    if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) {
+      problems.push(msg.text())
+    }
+  })
+  page.on('pageerror', (err) => problems.push(err.message))
+  const foreign: string[] = []
+  page.on('request', (req) => {
+    const host = new URL(req.url()).hostname
+    if (!['127.0.0.1', 'localhost'].includes(host)) foreign.push(req.url())
+  })
+  const created = await request.post('/api/backtests', {
+    data: { strategy: 'momentum', params: { top_n: 3 }, start: '2020-01-01' },
+    headers: { Origin: baseURL!.replace(/\/$/, '') },
+  })
+  expect(created.status(), await created.text()).toBe(201)
+  const run = (await created.json()) as { id: string }
+
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.keyboard.press('/')
+  const input = page.getByLabel('Kommando')
+  await input.fill(`REPORT ${run.id}`)
+  await input.press('Enter')
+  const report = page.locator('.report-panel')
+  const heatmap = report.getByRole('table', { name: 'Avkastning per månad' })
+  await expect(heatmap).toBeVisible({ timeout: 30_000 })
+  await expect(heatmap.getByRole('rowheader', { name: '2021' })).toBeVisible()
+  await expect(report.getByText('Hur säker är Sharpe?')).toBeVisible()
+  await expect(report.locator('.report-list .ag-row').first()).toBeVisible()
+  await expect(report.locator('canvas').first()).toBeVisible()
+
+  // Vid utskrift syns bara rapporten, med graferna som SVG.
+  await page.emulateMedia({ media: 'print' })
+  const printed = page.locator('#print-root')
+  await expect(printed).toBeVisible()
+  await expect(printed.getByRole('img', { name: 'Kapitalkurva' })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Statusrad' })).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
+
+  expect(problems, 'fel i webbläsarens konsol').toEqual([])
+  expect(foreign, 'anrop till andra värdar').toEqual([])
+})

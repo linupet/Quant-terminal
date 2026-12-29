@@ -3,6 +3,7 @@
 export type PanelParams = {
   chart: { ticker: string }
   run: { id: string }
+  report: { id: string }
   watchlist: Record<string, never>
   runs: Record<string, never>
   status: Record<string, never>
@@ -26,5 +27,6 @@ export type WorkspaceApi = {
 export function panelId(kind: PanelKind, params?: Record<string, unknown>): string {
   if (kind === 'chart' && typeof params?.ticker === 'string') return `chart:${params.ticker}`
   if (kind === 'run' && typeof params?.id === 'string') return `run:${params.id}`
+  if (kind === 'report' && typeof params?.id === 'string') return `report:${params.id}`
   return kind
 }

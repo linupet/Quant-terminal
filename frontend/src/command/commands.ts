@@ -3,13 +3,14 @@
 // Syntax i Bloomberg-stil, gemener och versaler lika:
 //   NVDA GO        graf för en ticker (GO kan utelämnas för kända tickers)
 //   BT momentum    ny backtest för en strategi
-//   RUNS, RUN <id>, WATCH, STATUS, LAB [strategi], LAYOUT RESET, HELP
+//   RUNS, RUN <id>, REPORT <id>, WATCH, STATUS, LAB [strategi], LAYOUT RESET, HELP
 
 export type Command =
   | { kind: 'chart'; ticker: string }
   | { kind: 'backtest'; strategy?: string }
   | { kind: 'runs' }
   | { kind: 'run'; id: string }
+  | { kind: 'report'; id: string }
   | { kind: 'watch' }
   | { kind: 'status' }
   | { kind: 'lab'; strategy?: string }
@@ -33,6 +34,11 @@ export const COMMANDS: readonly CommandHelp[] = [
     syntax: 'RUN <id>',
     description: 'En körning i detalj',
     example: 'RUN 20261226T193306Z-ed7db9',
+  },
+  {
+    syntax: 'REPORT <id>',
+    description: 'Resultatrapport: månader, drawdowns, affärer',
+    example: 'REPORT 20261226T193306Z-ed7db9',
   },
   { syntax: 'WATCH', description: 'Bevakningslistan', example: 'WATCH' },
   { syntax: 'STATUS', description: 'Datasjön, kvalitet och budget', example: 'STATUS' },
@@ -95,16 +101,18 @@ export function parseCommand(input: string, ctx: CommandContext): ParseResult {
     case 'LAB':
       return withStrategy('lab', rest, ctx)
     case 'RUN':
+    case 'REPORT':
+    case 'RAPPORT': {
+      const word = head === 'RUN' ? 'RUN' : head
       if (rest.length !== 1 || !RUN_ID.test(rest[0]!)) {
         return {
           ok: false,
-          error: 'Skriv RUN och körningens id, till exempel RUN 20261226T193306Z-ed7db9',
+          error: `Skriv ${word} och körningens id, till exempel ${word} 20261226T193306Z-ed7db9`,
         }
       }
-      return {
-        ok: true,
-        command: { kind: 'run', id: rest[0]!.toLowerCase().replace(/^(\d{8})t(\d{6})z/, '$1T$2Z') },
-      }
+      const id = rest[0]!.toLowerCase().replace(/^(\d{8})t(\d{6})z/, '$1T$2Z')
+      return { ok: true, command: { kind: head === 'RUN' ? 'run' : 'report', id } }
+    }
     case 'LAYOUT':
       return rest.length === 1 && rest[0]!.toUpperCase() === 'RESET'
         ? { ok: true, command: { kind: 'layoutReset' } }

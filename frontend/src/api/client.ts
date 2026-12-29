@@ -1,8 +1,11 @@
 // Typad klient för backendens data- och backtest-API. Typerna genereras från OpenAPI-schemat (make api-types).
 import type {
+  EngineComparison,
+  HoldoutOut,
   PricesOut,
   QualityOut,
   QuotesOut,
+  Report,
   RunDetailOut,
   RunRequest,
   RunSummaryOut,
@@ -104,6 +107,13 @@ export function createApi(fetchFn: typeof fetch = globalFetch, baseUrl = '') {
       get<RunSummaryOut[]>('/api/backtests', opts),
     backtest: (id: string) => get<RunDetailOut>(`/api/backtests/${encodeURIComponent(id)}`),
     runBacktest: (request: RunRequest) => post<RunDetailOut>('/api/backtests', request),
+    report: (id: string) => get<Report>(`/api/backtests/${encodeURIComponent(id)}/report`),
+    engineCheck: (id: string, capital?: number) =>
+      post<EngineComparison>(
+        `/api/backtests/${encodeURIComponent(id)}/engine-check`,
+        capital ? { capital } : {},
+      ),
+    holdout: (strategy?: string) => get<HoldoutOut>('/api/backtests/holdout', { strategy }),
     strategySource: (name: string) =>
       get<StrategySourceOut>(`/api/backtests/strategies/${encodeURIComponent(name)}/source`),
     startSweep: (request: SweepRequest) => post<SweepJobOut>('/api/sweeps', request),

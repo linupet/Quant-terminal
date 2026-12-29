@@ -87,6 +87,10 @@ textarea {
   color: var(--down);
 }
 
+.info {
+  color: var(--info);
+}
+
 .muted {
   color: var(--text-muted);
 }
