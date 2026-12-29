@@ -129,6 +129,7 @@ function detail(id: string, over: Partial<RunDetailOut> = {}): RunDetailOut {
     start: '2010-01-01',
     end: null,
     warmup: true,
+    holdout: false,
     benchmark: 'SMH',
     engine_config: {
       delay_days: 1,

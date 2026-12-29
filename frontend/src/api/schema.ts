@@ -84,6 +84,26 @@ export type HoldingOut = {
   weight: number;
 };
 
+/** En titt på testperioden. */
+export type HoldoutLookOut = {
+  created_at: string;
+  strategy: string;
+  params: Record<string, number | boolean | string>;
+  code_hash: string;
+  run_id: string;
+  snapshot: string;
+};
+
+/** Den avskilda testperioden och tittarna på den. */
+export type HoldoutOut = {
+  /** Testperiodens första dag. Null om ingen är satt. */
+  start: string | null;
+  last_development_day: string | null;
+  looks: HoldoutLookOut[];
+  looks_by_strategy: Record<string, number>;
+  warnings: string[];
+};
+
 /** Ett bolag i universumet. */
 export type Member = {
   ticker: string;
@@ -260,6 +280,8 @@ export type RunDetailOut = {
   end: string | null;
   /** Signalerna fick använda data före start */
   warmup: boolean;
+  /** Körningen använde den avskilda testperioden */
+  holdout: boolean;
   benchmark: string | null;
   engine_config: EngineConfigOut;
   git_commit: string | null;
@@ -291,6 +313,8 @@ export type RunRequest = {
   max_gross?: number;
   allow_short?: boolean;
   benchmark?: string | null;
+  /** Ta med den avskilda testperioden. Registreras som en titt. */
+  holdout?: boolean;
 };
 
 /** En körning i listan. */

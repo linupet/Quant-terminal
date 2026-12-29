@@ -23,6 +23,7 @@ SETTINGS_ENV = (
     "DATA_DIR",
     "QT_DATABASE_URL",
     "GIT_COMMIT",
+    "VALIDATION_FILE",
 )
 
 

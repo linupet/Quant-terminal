@@ -322,6 +322,121 @@
         "title": "HoldingOut",
         "type": "object"
       },
+      "HoldoutLookOut": {
+        "description": "En titt på testperioden.",
+        "properties": {
+          "code_hash": {
+            "title": "Code Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "created_at",
+          "strategy",
+          "params",
+          "code_hash",
+          "run_id",
+          "snapshot"
+        ],
+        "title": "HoldoutLookOut",
+        "type": "object"
+      },
+      "HoldoutOut": {
+        "description": "Den avskilda testperioden och tittarna på den.",
+        "properties": {
+          "last_development_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Development Day"
+          },
+          "looks": {
+            "items": {
+              "$ref": "#/components/schemas/HoldoutLookOut"
+            },
+            "title": "Looks",
+            "type": "array"
+          },
+          "looks_by_strategy": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Looks By Strategy",
+            "type": "object"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Testperiodens första dag. Null om ingen är satt.",
+            "title": "Start"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start",
+          "last_development_day",
+          "looks",
+          "looks_by_strategy",
+          "warnings"
+        ],
+        "title": "HoldoutOut",
+        "type": "object"
+      },
       "Member": {
         "additionalProperties": false,
         "description": "Ett bolag i universumet.",
@@ -1475,6 +1590,11 @@
             "title": "Holdings",
             "type": "array"
           },
+          "holdout": {
+            "description": "Körningen använde den avskilda testperioden",
+            "title": "Holdout",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -1614,6 +1734,7 @@
           "start",
           "end",
           "warmup",
+          "holdout",
           "benchmark",
           "engine_config",
           "git_commit",
@@ -1675,6 +1796,12 @@
               }
             ],
             "title": "End"
+          },
+          "holdout": {
+            "default": false,
+            "description": "Ta med den avskilda testperioden. Registreras som en titt.",
+            "title": "Holdout",
+            "type": "boolean"
           },
           "max_gross": {
             "default": 1.0,
@@ -3045,6 +3172,57 @@
           }
         },
         "summary": "Create Run",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/backtests/holdout": {
+      "get": {
+        "description": "Testperioden och alla tittar på den, äldst först. Varning efter mer än en titt.",
+        "operationId": "holdout_api_backtests_holdout_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{1,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Strategy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Holdout",
         "tags": [
           "backtests"
         ]

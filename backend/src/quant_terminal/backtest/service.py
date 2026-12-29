@@ -17,6 +17,7 @@ from quant_terminal.backtest.report import Report, build_report
 from quant_terminal.backtest.runner import RunSpec, config_from_dict
 from quant_terminal.backtest.stats import SharpeSignificance, sharpe_significance
 from quant_terminal.backtest.strategy import Strategy, StrategyError
+from quant_terminal.backtest.validation import ValidationPolicy
 from quant_terminal.data.lake import DataLake, LakeError
 from quant_terminal.db.models import Run
 from quant_terminal.db.session import current_revision, head_revision, make_engine
@@ -82,6 +83,11 @@ def run_report(registry: RunRegistry, run: Run, lake: DataLake | None) -> Report
     report = build_report(artifacts, cost_rate=rate, close=close, benchmark=bench)
     significance = run_significance(registry, run, artifacts["returns"]["returns"])
     return replace(report, significance=significance)
+
+
+def validation_policy(settings: Settings) -> ValidationPolicy:
+    """Valideringens inställningar: testperioden och gränserna för motorjämförelsen."""
+    return ValidationPolicy.load(settings.validation_file)
 
 
 def open_lake(settings: Settings) -> DataLake:

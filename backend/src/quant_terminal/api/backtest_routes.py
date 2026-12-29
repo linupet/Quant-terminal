@@ -34,9 +34,11 @@ from quant_terminal.backtest.service import (
     run_report,
     run_significance,
     strategy_info,
+    validation_policy,
 )
 from quant_terminal.backtest.stats import SharpeSignificance
 from quant_terminal.backtest.strategy import StrategyError, get_strategy, list_strategies
+from quant_terminal.backtest.validation import apply_holdout, repeated_look_warning
 from quant_terminal.data.lake import DataLake, LakeError
 from quant_terminal.db.models import Run
 from quant_terminal.settings import Settings
@@ -92,6 +94,10 @@ class RunRequest(BaseModel):
     max_gross: float = Field(default=1.0, gt=0, le=10)
     allow_short: bool = False
     benchmark: str | None = Field(default="SMH", pattern=TICKER_PATTERN)
+    holdout: bool = Field(
+        default=False,
+        description="Ta med den avskilda testperioden. Registreras som en titt.",
+    )
 
 
 class EngineConfigOut(BaseModel):
@@ -175,6 +181,7 @@ class RunDetailOut(RunSummaryOut):
     start: str | None
     end: str | None
     warmup: bool = Field(description="Signalerna fick använda data före start")
+    holdout: bool = Field(description="Körningen använde den avskilda testperioden")
     benchmark: str | None
     engine_config: EngineConfigOut
     git_commit: str | None
@@ -299,6 +306,7 @@ def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut
         start=str(run.start) if run.start else None,
         end=str(run.end) if run.end else None,
         warmup=run.warmup,
+        holdout=run.holdout,
         benchmark=run.benchmark,
         engine_config=EngineConfigOut(**run.engine_config),
         git_commit=run.git_commit,
@@ -351,6 +359,62 @@ def strategy_source(name: Annotated[str, Path(pattern=STRATEGY_PATTERN)]) -> Str
         else file.name,
         code_hash=code_hash(strategy),
         source=inspect.getsource(module),
+    )
+
+
+class HoldoutLookOut(BaseModel):
+    """En titt på testperioden."""
+
+    created_at: str
+    strategy: str
+    params: dict[str, ParamScalar]
+    code_hash: str
+    run_id: str
+    snapshot: str
+
+
+class HoldoutOut(BaseModel):
+    """Den avskilda testperioden och tittarna på den."""
+
+    start: date | None = Field(description="Testperiodens första dag. Null om ingen är satt.")
+    last_development_day: date | None
+    looks: list[HoldoutLookOut]
+    looks_by_strategy: dict[str, int]
+    warnings: list[str]
+
+
+@router.get("/holdout")
+def holdout(
+    request: Request,
+    strategy: Annotated[str | None, Query(pattern=STRATEGY_PATTERN)] = None,
+) -> HoldoutOut:
+    """Testperioden och alla tittar på den, äldst först. Varning efter mer än en titt."""
+    policy = validation_policy(request.app.state.settings)
+    looks = _registry(request).holdout_looks(strategy)
+    counts: dict[str, int] = {}
+    for look in looks:
+        counts[look.strategy] = counts.get(look.strategy, 0) + 1
+    warnings = [
+        w
+        for name, n in sorted(counts.items())
+        if (w := repeated_look_warning(name, n, policy.holdout_start))
+    ]
+    return HoldoutOut(
+        start=policy.holdout_start,
+        last_development_day=policy.last_development_day,
+        looks=[
+            HoldoutLookOut(
+                created_at=look.created_at.isoformat(),
+                strategy=look.strategy,
+                params=look.params,
+                code_hash=look.code_hash,
+                run_id=look.run_id,
+                snapshot=look.snapshot,
+            )
+            for look in looks
+        ],
+        looks_by_strategy=counts,
+        warnings=warnings,
     )
 
 
@@ -420,6 +484,8 @@ def create_run(request: Request, body: RunRequest) -> RunDetailOut:
             benchmark=body.benchmark,
         )
         get_strategy(spec.strategy).resolve_params(spec.params)
+        policy = validation_policy(settings)
+        spec = apply_holdout(spec, policy, use_holdout=body.holdout)
     except (StrategyError, BacktestError) as exc:
         raise HTTPException(422, str(exc)) from exc
     try:
@@ -434,7 +500,7 @@ def create_run(request: Request, body: RunRequest) -> RunDetailOut:
     except (LakeError, ValueError) as exc:  # till exempel okänd version i datasjön
         raise HTTPException(404, str(exc)) from exc
     try:
-        outcome = registry.run(spec, data)
+        outcome = registry.run(spec, data, holdout_start=policy.holdout_start)
     except (StrategyError, BacktestError) as exc:
         raise HTTPException(422, str(exc)) from exc
     return _detail(registry, registry.get(outcome.run_id), settings)

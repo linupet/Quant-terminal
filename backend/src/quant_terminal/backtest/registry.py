@@ -35,8 +35,9 @@ from quant_terminal.backtest.runner import (
 )
 from quant_terminal.backtest.strategy import ParamValue, get_strategy
 from quant_terminal.backtest.sweep import SweepResult, overfitting_warning
+from quant_terminal.backtest.validation import repeated_look_warning
 from quant_terminal.data.lake import DataLake
-from quant_terminal.db.models import Run, StrategyTrial, Sweep
+from quant_terminal.db.models import HoldoutLook, Run, StrategyTrial, Sweep
 from quant_terminal.universe import load_universe
 
 STATUS_RUNNING, STATUS_DONE, STATUS_FAILED = "running", "done", "failed"
@@ -75,6 +76,7 @@ def spec_from_run(run: Run) -> RunSpec:
         config=config_from_dict(run.engine_config),
         benchmark=run.benchmark,
         warmup=run.warmup,
+        holdout=run.holdout,
     )
 
 
@@ -91,11 +93,28 @@ class RunRegistry:
 
     # --- Körning ---
 
-    def run(self, spec: RunSpec, data: MarketData, *, sweep_id: str | None = None) -> RunOutcome:
-        """Kör, sparar resultatfiler och registrerar körningen. Fel registreras som failed."""
+    def run(
+        self,
+        spec: RunSpec,
+        data: MarketData,
+        *,
+        sweep_id: str | None = None,
+        holdout_start: date | None = None,
+    ) -> RunOutcome:
+        """Kör, sparar resultatfiler och registrerar körningen. Fel registreras som failed.
+
+        En körning på testperioden (`spec.holdout`) registreras som en titt, med
+        testperiodens start `holdout_start`, och får en varning efter mer än en titt.
+        """
         strategy = get_strategy(spec.strategy)
         run_id = new_run_id()
         resolved = spec.resolved(strategy, data.snapshot)
+        warnings = list(data.warnings)
+        if spec.holdout:
+            looks = len(self.holdout_looks(spec.strategy)) + 1
+            warning = repeated_look_warning(spec.strategy, looks, holdout_start)
+            if warning:
+                warnings.append(warning)
         record = Run(
             id=run_id,
             created_at=datetime.now(UTC),
@@ -110,10 +129,11 @@ class RunRegistry:
             engine_config=config_to_dict(resolved.config),
             benchmark=spec.benchmark,
             warmup=spec.warmup,
+            holdout=spec.holdout,
             git_commit=detect_git_commit(self.git_commit),
             code_hash=code_hash(strategy),
             engine_hash=engine_hash(),
-            warnings=list(data.warnings),
+            warnings=warnings,
             sweep_id=sweep_id,
         )
         with Session(self.engine) as session, session.begin():
@@ -128,7 +148,34 @@ class RunRegistry:
             raise
         self._finish(run_id, status=STATUS_DONE, metrics=metrics.to_dict(), digest=digest)
         self.record_trials(spec.strategy, [resolved.params], source=run_id)
-        return RunOutcome(run_id, resolved, result, metrics, directory, digest)
+        if spec.holdout:
+            self._record_look(
+                HoldoutLook(
+                    created_at=datetime.now(UTC),
+                    strategy=spec.strategy,
+                    params=resolved.params,
+                    params_hash=params_hash(spec.strategy, resolved.params),
+                    code_hash=code_hash(strategy),
+                    holdout_start=holdout_start,
+                    run_id=run_id,
+                    snapshot=data.snapshot,
+                )
+            )
+        return RunOutcome(run_id, resolved, result, metrics, directory, digest, tuple(warnings))
+
+    # --- Testperioden (#71) ---
+
+    def _record_look(self, look: HoldoutLook) -> None:
+        with Session(self.engine) as session, session.begin():
+            session.add(look)
+
+    def holdout_looks(self, strategy: str | None = None) -> list[HoldoutLook]:
+        """Tittar på testperioden, äldst först, för en strategi eller alla."""
+        stmt = select(HoldoutLook).order_by(HoldoutLook.created_at, HoldoutLook.id)
+        if strategy:
+            stmt = stmt.where(HoldoutLook.strategy == strategy)
+        with Session(self.engine, expire_on_commit=False) as session:
+            return list(session.scalars(stmt))
 
     def _finish(
         self,

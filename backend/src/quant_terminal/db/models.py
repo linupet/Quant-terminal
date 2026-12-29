@@ -77,6 +77,8 @@ class Run(Base):
     benchmark: Mapped[str | None] = mapped_column(String(16))
     # Signalerna fick data före start (#51). False för äldre körningar.
     warmup: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    # Körningen använde den avskilda testperioden (#71). False för äldre körningar.
+    holdout: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
     git_commit: Mapped[str | None] = mapped_column(String(64))
     code_hash: Mapped[str] = mapped_column(String(64))
@@ -102,6 +104,22 @@ class StrategyTrial(Base):
     params: Mapped[dict[str, Any]] = mapped_column(Json)
     first_seen: Mapped[datetime] = mapped_column(UtcDateTime())
     source: Mapped[str] = mapped_column(String(64))  # körnings- eller svep-id
+
+
+class HoldoutLook(Base):
+    """En titt på den avskilda testperioden (#71): vilken strategi, variant och kod."""
+
+    __tablename__ = "holdout_looks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), index=True)
+    strategy: Mapped[str] = mapped_column(String(64), index=True)
+    params: Mapped[dict[str, Any]] = mapped_column(Json)
+    params_hash: Mapped[str] = mapped_column(String(64))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    holdout_start: Mapped[date | None] = mapped_column(Date)
+    run_id: Mapped[str] = mapped_column(String(64))
+    snapshot: Mapped[str] = mapped_column(String(64))
 
 
 class Sweep(Base):
