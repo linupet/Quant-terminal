@@ -128,8 +128,9 @@ class SweepJob:
     done: int = 0
     status: str = "running"
     finished_at: datetime | None = None
-    sweep_id: str | None = None
+    sweep_id: str | None = None  # resultatets id: ett svep eller en walk-forward
     error: str | None = None
+    kind: str = "sweep"  # "sweep" eller "walkforward" (#72)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def progress(self, done: int, total: int) -> None:
@@ -152,22 +153,25 @@ class SweepJob:
 
 
 class SweepJobs:
-    """Svep som körs eller har körts i den här processen. Ett åt gången."""
+    """Svep och walk-forward som körs eller har körts i processen. Ett tungt jobb åt gången."""
 
     def __init__(self) -> None:
         self.jobs: dict[str, SweepJob] = {}
         self.lock = threading.Lock()
 
-    def get(self, job_id: str) -> SweepJob | None:
+    def get(self, job_id: str, kind: str = "sweep") -> SweepJob | None:
         with self.lock:
-            return self.jobs.get(job_id)
+            job = self.jobs.get(job_id)
+            return job if job is not None and job.kind == kind else None
 
-    def start(self, strategy: str, total: int) -> SweepJob:
+    def start(self, strategy: str, total: int, kind: str = "sweep") -> SweepJob:
         with self.lock:
-            if any(j.status == "running" for j in self.jobs.values()):
-                msg = "ett svep körs redan. Vänta tills det är klart."
+            running = [j for j in self.jobs.values() if j.status == "running"]
+            if running:
+                what = "ett svep" if running[0].kind == "sweep" else "en walk-forward"
+                msg = f"{what} körs redan. Vänta tills det är klart."
                 raise HTTPException(409, msg)
-            job = SweepJob(id=uuid.uuid4().hex, strategy=strategy, total=total)
+            job = SweepJob(id=uuid.uuid4().hex, strategy=strategy, total=total, kind=kind)
             self.jobs[job.id] = job
             for old in list(self.jobs)[:-KEEP_JOBS]:
                 del self.jobs[old]
@@ -307,11 +311,17 @@ def sweep_job(request: Request, job_id: Annotated[str, Path(pattern=JOB_PATTERN)
 @router.websocket("/ws/sweeps/{job_id}")
 async def sweep_progress(websocket: WebSocket, job_id: str) -> None:
     """Strömmar förloppet: {type: progress, done, total}, sedan {type: done} eller {type: error}."""
+    await stream_job(websocket, job_id, kind="sweep", result_key="sweep_id")
+
+
+async def stream_job(websocket: WebSocket, job_id: str, *, kind: str, result_key: str) -> None:
+    """Strömmar ett jobbs förlopp. Används av både svep och walk-forward."""
     jobs: SweepJobs | None = getattr(websocket.app.state, "sweep_jobs", None)
-    job = jobs.get(job_id) if jobs else None
+    job = jobs.get(job_id, kind) if jobs else None
     await websocket.accept()
     if job is None:
-        await websocket.send_json({"type": "error", "message": f"svepjobbet {job_id} finns inte"})
+        what = "svepjobbet" if kind == "sweep" else "walk-forward-jobbet"
+        await websocket.send_json({"type": "error", "message": f"{what} {job_id} finns inte"})
         await websocket.close()
         return
     last: tuple[int, int, str] | None = None
@@ -321,9 +331,9 @@ async def sweep_progress(websocket: WebSocket, job_id: str) -> None:
             key = (state.done, state.total, state.status)
             if key != last:
                 last = key
-                await websocket.send_json({"type": "progress", **state.model_dump()})
+                await websocket.send_json({"type": "progress", **_progress(state, result_key)})
             if state.status == "done":
-                await websocket.send_json({"type": "done", "sweep_id": state.sweep_id})
+                await websocket.send_json({"type": "done", result_key: state.sweep_id})
                 break
             if state.status == "failed":
                 await websocket.send_json({"type": "error", "message": state.error})
@@ -332,6 +342,13 @@ async def sweep_progress(websocket: WebSocket, job_id: str) -> None:
         await websocket.close()
     except WebSocketDisconnect:
         return  # terminalen stängde panelen; svepet fortsätter
+
+
+def _progress(state: SweepJobOut, result_key: str) -> dict[str, Any]:
+    body = state.model_dump()
+    if result_key != "sweep_id":
+        body[result_key] = body.pop("sweep_id")
+    return body
 
 
 def _summary(s: Any) -> dict[str, Any]:

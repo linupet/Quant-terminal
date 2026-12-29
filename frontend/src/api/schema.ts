@@ -513,3 +513,118 @@ export type ValidationError = {
   input?: unknown;
   ctx?: Record<string, unknown>;
 };
+
+/** En walk-forward med fönster, nyckeltal och kurva. */
+export type WalkForwardDetailOut = {
+  id: string;
+  created_at: string;
+  strategy: string;
+  snapshot: string;
+  windows: number;
+  train_months: number;
+  test_months: number;
+  anchored: boolean;
+  select_by: string;
+  sharpe: number | null;
+  cagr: number | null;
+  efficiency: number | null;
+  distinct_params: number;
+  warnings: string[];
+  grid: Record<string, (number | boolean | string)[]>;
+  universe: string;
+  start: string | null;
+  end: string | null;
+  benchmark: string | null;
+  train_sharpe_mean: number | null;
+  metrics: MetricsOut;
+  window_results: WindowOut[];
+  equity: WalkForwardPointOut[];
+  benchmark_equity: BenchmarkPointOut[];
+  seconds: number;
+  workers: number;
+  variants_tested_total: number;
+  code_hash: string;
+  engine_hash: string;
+  git_commit: string | null;
+};
+
+/** En walk-forward som körs eller har körts. */
+export type WalkForwardJobOut = {
+  id: string;
+  strategy: string;
+  status: string;
+  done: number;
+  total: number;
+  started_at: string;
+  finished_at: string | null;
+  walkforward_id: string | null;
+  error: string | null;
+};
+
+/** En dag på kurvan utanför urvalet. */
+export type WalkForwardPointOut = {
+  day: string;
+  equity: number;
+  drawdown: number;
+  window: number;
+};
+
+/** Ett rutnät som i svepen, plus fönstren. */
+export type WalkForwardRequest = {
+  strategy: string;
+  grid: Record<string, (number | boolean | string)[]>;
+  params?: Record<string, number | boolean | string>;
+  universe?: string;
+  snapshot?: string | null;
+  start?: string | null;
+  end?: string | null;
+  delay_days?: number;
+  commission_bps?: number;
+  slippage_bps?: number;
+  max_gross?: number;
+  allow_short?: boolean;
+  benchmark?: string | null;
+  workers?: number | null;
+  train_months?: number;
+  test_months?: number;
+  /** Växande träning från start */
+  anchored?: boolean;
+  /** Ett av sharpe, sortino, cagr, calmar, total_return, max_drawdown */
+  select_by?: string;
+};
+
+/** En walk-forward i listan. */
+export type WalkForwardSummaryOut = {
+  id: string;
+  created_at: string;
+  strategy: string;
+  snapshot: string;
+  windows: number;
+  train_months: number;
+  test_months: number;
+  anchored: boolean;
+  select_by: string;
+  sharpe: number | null;
+  cagr: number | null;
+  efficiency: number | null;
+  distinct_params: number;
+  warnings: string[];
+};
+
+/** Ett fönster: träning, test, vald variant och utfall. */
+export type WindowOut = {
+  index: number;
+  train_start: string;
+  train_end: string;
+  test_start: string;
+  test_end: string;
+  params: Record<string, number | boolean | string>;
+  variants: number;
+  failed: number;
+  train_sharpe: number | null;
+  train_cagr: number | null;
+  test_sharpe: number | null;
+  test_total_return: number | null;
+  test_max_drawdown: number | null;
+  test_days: number;
+};

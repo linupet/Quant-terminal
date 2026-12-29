@@ -123,6 +123,31 @@ docker compose exec backend qt bt sweep momentum --grid lookback=126:252:21 --gr
 
 Hela resultattabellen sparas, och varje variant räknas i registret. Svepet varnar när 20 eller fler varianter av strategin har prövats totalt: ju fler varianter, desto troligare är det att den bästa bara hade tur. Pröva den bästa på en period som inte ingick i svepet.
 
+## Walk-forward
+
+```sh
+docker compose exec backend qt bt wf run momentum --grid lookback=126,189,252 --grid top_n=3,5,8 --param skip=21
+docker compose exec backend qt bt wf list
+docker compose exec backend qt bt wf show <id>
+docker compose exec backend qt bt wf reproduce <id>
+```
+
+Perioden delas i fönster. I varje fönster väljs den bästa varianten ur rutnätet på **träningsperioden**, och den körs sedan på **testperioden** direkt efter, som valet inte har sett. Testperiodernas avkastning sätts ihop till en kurva utanför urvalet.
+
+| Flagga | Standard | Betyder |
+|---|---|---|
+| `--train-months` | 36 | Träningsperiodens längd |
+| `--test-months` | 12 | Testperiodens längd, och hur långt fönstret flyttas |
+| `--anchored` | av | Växande träning från start, i stället för rullande |
+| `--by` | `sharpe` | Måttet varianten väljs på: `sharpe`, `sortino`, `cagr`, `calmar`, `total_return` eller `max_drawdown` |
+
+- **Ingen läcka:** valet görs på data som är avklippt vid träningsperiodens sista dag, så inget efter den kan påverka det, inte ens via en strategi som av misstag tittar framåt. Testerna kontrollerar det med en strategi som fuskar med flit.
+- **Effektivitet** är Sharpe för kurvan utanför urvalet delat med snittet av de valda varianternas Sharpe i träningen. Nära 1 betyder att resultatet håller, och under 0,5 ger en varning.
+- **Stabilitet:** utskriften visar hur många olika varianter som valdes. Om en ny variant väljs i varje fönster varnar analysen.
+- Varje testperiod börjar utan innehav, så kurvan innehåller köpet i början av varje fönster. Det gör den något försiktig.
+- Walk-forward slutar alltid före testperioden (se ovan), och alla varianter räknas i registret för deflated Sharpe.
+- En sista testperiod som är kortare än 20 handelsdagar tas inte med.
+
 ## Kontroll av framåtblickande
 
 ```sh
@@ -141,6 +166,9 @@ API:t nås på `http://localhost:8080/api/...` och dokumenteras interaktivt på 
 | `POST /api/backtests` | Kör en backtest och sparar den. Svarar med detaljerna (201). |
 | `GET /api/backtests?strategy=&limit=` | Sparade körningar, nyast först |
 | `GET /api/backtests/{id}` | Inställningar, nyckeltal, kapitalkurva med drawdown och slutinnehav |
+| `POST /api/walkforwards` | Startar en walk-forward i bakgrunden (202). Förlopp över `/api/ws/walkforwards/{jobb}` eller `GET /api/walkforwards/jobs/{jobb}`. Samma kö som svepen: ett tungt jobb åt gången (409 annars). |
+| `GET /api/walkforwards?strategy=` | Sparade walk-forward-analyser |
+| `GET /api/walkforwards/{id}` | Fönster, valda varianter, nyckeltal utanför urvalet och kurvan med referensen |
 | `GET /api/backtests/holdout?strategy=` | Testperiodens gräns och alla tittar, med varningar |
 | `GET /api/backtests/{id}/report` | Resultatrapporten (se ovan). `409` om körningen inte är klar. |
 
