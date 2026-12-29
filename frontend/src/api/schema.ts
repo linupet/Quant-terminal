@@ -42,6 +42,30 @@ export type DrawdownPeriod = {
   days: number;
 };
 
+/** Inställningar för jämförelsen mellan motorerna. */
+export type EngineCheckRequest = {
+  /** Startkapital i USD för NautilusTrader */
+  capital?: number | null;
+};
+
+/** Jämförelsen och om den håller sig inom gränserna. */
+export type EngineComparison = {
+  run_id: string;
+  base: EngineSide;
+  other: EngineSide;
+  days: number;
+  correlation: number | null;
+  max_equity_difference: number;
+  cagr_difference: number | null;
+  cost_difference: number | null;
+  capital: number | null;
+  nautilus_version: string | null;
+  ok: boolean;
+  problems?: string[];
+  causes?: string[];
+  warnings?: string[];
+};
+
 /** Motorinställningar för en körning. */
 export type EngineConfigOut = {
   delay_days: number;
@@ -49,6 +73,16 @@ export type EngineConfigOut = {
   slippage_bps: number;
   max_gross: number;
   allow_short: boolean;
+};
+
+/** Utfallet i en motor. */
+export type EngineSide = {
+  engine: string;
+  total_return: number;
+  cagr: number | null;
+  sharpe: number | null;
+  costs: number;
+  turnover: number;
 };
 
 /** En dag på kapitalkurvan. */
@@ -300,6 +334,8 @@ export type RunDetailOut = {
   trades: number;
   /** PSR, deflated Sharpe och minsta mätperiod, med alla prövade varianter */
   significance?: SharpeSignificance | null;
+  /** Senaste jämförelsen med den andra motorn, om den har gjorts */
+  engine_check?: EngineComparison | null;
 };
 
 /** En backtest att köra. Allt utom strategin har standardvärden enligt ADR-0004. */

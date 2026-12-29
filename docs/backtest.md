@@ -81,6 +81,26 @@ Om mer än en halv procentenhet i snitt inte blev investerad, till exempel med l
 
 Paketet är ett valfritt beroende. Det finns alltid i Docker-avbilden. Lokalt installeras det med `make setup-nautilus` (Linux, eller macOS 26 och senare).
 
+### Jämför motorerna
+
+```sh
+docker compose exec backend qt bt check-engines <id>
+docker compose exec backend qt bt check-engines <id> --capital 250000
+```
+
+En sparad körning körs om i den andra motorn (NautilusTrader för en vektoriserad körning, och tvärtom) med samma data, parametrar och inställningar. Det fungerar även för gamla körningar, så länge datasjöns version finns kvar. Jämförelsen visar total avkastning, CAGR, Sharpe, kostnader och omsättning sida vid sida, korrelationen mellan dagsavkastningarna och den största skillnaden i kapitalkurvan.
+
+Gränserna står i `config/validation.toml` under `[engine_check]`:
+
+| Gräns | Standard |
+|---|---|
+| `max_cagr_difference` | 0,5 procentenheter per år |
+| `min_correlation` | 0,995 |
+| `max_equity_difference` | 2 % någon dag |
+| `max_cost_difference` | 25 % av de summerade kostnaderna |
+
+Över en gräns visas en varning med vanliga orsaker (hela aktier, kassan vid köp, små affärer, blankning), och kommandot avslutas med 1. Jämförelsen sparas med körningen och syns i `qt bt show` och i API:t (`engine_check`). I API:t körs den med `POST /api/backtests/{id}/engine-check`.
+
 ## Resultatrapport
 
 ```sh
@@ -193,6 +213,7 @@ API:t nås på `http://localhost:8080/api/...` och dokumenteras interaktivt på 
 | `GET /api/walkforwards?strategy=` | Sparade walk-forward-analyser |
 | `GET /api/walkforwards/{id}` | Fönster, valda varianter, nyckeltal utanför urvalet och kurvan med referensen |
 | `GET /api/backtests/holdout?strategy=` | Testperiodens gräns och alla tittar, med varningar |
+| `POST /api/backtests/{id}/engine-check` | Jämför körningen med den andra motorn och sparar jämförelsen. `503` om NautilusTrader saknas. |
 | `GET /api/backtests/{id}/report` | Resultatrapporten (se ovan). `409` om körningen inte är klar. |
 
 Exempel:

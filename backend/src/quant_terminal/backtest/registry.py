@@ -170,6 +170,12 @@ class RunRegistry:
             )
         return RunOutcome(run_id, resolved, result, metrics, directory, digest, tuple(warnings))
 
+    def save_engine_check(self, run_id: str, check: dict[str, object]) -> None:
+        """Sparar den senaste jämförelsen mellan motorerna med körningen (#74)."""
+        with Session(self.engine) as session, session.begin():
+            run = session.get_one(Run, run_id)
+            run.engine_check = check
+
     # --- Testperioden (#71) ---
 
     def _record_look(self, look: HoldoutLook) -> None:

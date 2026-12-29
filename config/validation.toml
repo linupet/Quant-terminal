@@ -8,3 +8,17 @@
 # Flytta inte gränsen bakåt för att få mer data att utveckla mot: då har strategierna
 # redan sett den nya delen. Flytta den framåt först när en ny period har gått.
 start = 2025-01-01
+
+[engine_check]
+# Gränser för jämförelsen mellan den vektoriserade motorn och NautilusTrader
+# (qt bt check-engines). Över en gräns får körningen en varning med förklaring.
+# Skillnader under gränserna är väntade: hela aktier och avgifter avrundade till cent.
+
+# Största skillnad i CAGR, i andel per år (0,005 = 0,5 procentenheter).
+max_cagr_difference = 0.005
+# Lägsta korrelation mellan motorernas dagsavkastningar.
+min_correlation = 0.995
+# Största relativa skillnad i kapitalkurvan någon dag (0,02 = 2 %).
+max_equity_difference = 0.02
+# Största relativa skillnad i summerade kostnader (0,25 = 25 %).
+max_cost_difference = 0.25

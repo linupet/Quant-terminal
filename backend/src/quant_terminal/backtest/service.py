@@ -12,6 +12,7 @@ import pandas as pd
 
 from quant_terminal.backtest import nautilus_engine
 from quant_terminal.backtest.engine import Costs, EngineConfig
+from quant_terminal.backtest.engine_check import EngineComparison, compare
 from quant_terminal.backtest.metrics import benchmark_returns
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
 from quant_terminal.backtest.report import Report, build_report
@@ -22,6 +23,7 @@ from quant_terminal.backtest.runner import (
     code_hash,
     config_from_dict,
     engine_hash,
+    execute,
 )
 from quant_terminal.backtest.stats import SharpeSignificance, sharpe_significance
 from quant_terminal.backtest.strategy import Strategy, StrategyError, get_strategy
@@ -141,6 +143,49 @@ def reproduce_walkforward(registry: RunRegistry, wf_id: str, lake: DataLake) -> 
         return True, f"Identisk: samma val i alla fönster och samma kurva{suffix}."
     what = "valen av variant skiljer sig" if not same_choice else "kurvan skiljer sig"
     return False, f"Skiljer sig: {what}{suffix}."
+
+
+def check_engines(
+    registry: RunRegistry,
+    run: Run,
+    lake: DataLake,
+    policy: ValidationPolicy,
+    *,
+    capital: float | None = None,
+) -> EngineComparison:
+    """Kör en sparad körning i den andra motorn, jämför och sparar jämförelsen (#74).
+
+    En vektoriserad körning jämförs med NautilusTrader och tvärtom. Samma data,
+    parametrar och inställningar används, även för gamla körningar.
+    """
+    if run.status != "done":
+        msg = f"körningen {run.id} är inte klar ({run.status})"
+        raise RegistryError(msg)
+    base = registry.artifacts(run.id)["returns"]
+    spec = spec_from_run(run)
+    if run.engine == nautilus_engine.ENGINE_NAME:
+        other_spec = replace(spec, engine=VECTORIZED, capital=None)
+        used_capital = run.capital
+    else:
+        used_capital = capital or nautilus_engine.DEFAULT_CAPITAL
+        other_spec = replace(spec, engine=nautilus_engine.ENGINE_NAME, capital=used_capital)
+    data = load_data(spec, lake)
+    _, result, _ = execute(other_spec, data)
+    other = pd.DataFrame(
+        {"returns": result.returns, "costs": result.costs, "turnover": result.turnover}
+    )
+    own_warnings = set(data.warnings)
+    comparison = compare(
+        run.id,
+        (run.engine, base),
+        (other_spec.engine, other),
+        policy.engine_check,
+        capital=used_capital,
+        nautilus_version=nautilus_engine.version(),
+        warnings=[w for w in result.warnings if w not in own_warnings],
+    )
+    registry.save_engine_check(run.id, comparison.to_dict())
+    return comparison
 
 
 def validation_policy(settings: Settings) -> ValidationPolicy:

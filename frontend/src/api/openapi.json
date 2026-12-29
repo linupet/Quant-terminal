@@ -171,6 +171,145 @@
         "title": "DrawdownPeriod",
         "type": "object"
       },
+      "EngineCheckRequest": {
+        "description": "Inställningar för jämförelsen mellan motorerna.",
+        "properties": {
+          "capital": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Startkapital i USD för NautilusTrader",
+            "title": "Capital"
+          }
+        },
+        "title": "EngineCheckRequest",
+        "type": "object"
+      },
+      "EngineComparison": {
+        "description": "Jämförelsen och om den håller sig inom gränserna.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/EngineSide"
+          },
+          "cagr_difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr Difference"
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital"
+          },
+          "causes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Causes",
+            "type": "array"
+          },
+          "correlation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation"
+          },
+          "cost_difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Difference"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "max_equity_difference": {
+            "title": "Max Equity Difference",
+            "type": "number"
+          },
+          "nautilus_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nautilus Version"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "other": {
+            "$ref": "#/components/schemas/EngineSide"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "base",
+          "other",
+          "days",
+          "correlation",
+          "max_equity_difference",
+          "cagr_difference",
+          "cost_difference",
+          "capital",
+          "nautilus_version",
+          "ok"
+        ],
+        "title": "EngineComparison",
+        "type": "object"
+      },
       "EngineConfigOut": {
         "description": "Motorinställningar för en körning.",
         "properties": {
@@ -203,6 +342,59 @@
           "allow_short"
         ],
         "title": "EngineConfigOut",
+        "type": "object"
+      },
+      "EngineSide": {
+        "description": "Utfallet i en motor.",
+        "properties": {
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "costs": {
+            "title": "Costs",
+            "type": "number"
+          },
+          "engine": {
+            "title": "Engine",
+            "type": "string"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "total_return": {
+            "title": "Total Return",
+            "type": "number"
+          },
+          "turnover": {
+            "title": "Turnover",
+            "type": "number"
+          }
+        },
+        "required": [
+          "engine",
+          "total_return",
+          "cagr",
+          "sharpe",
+          "costs",
+          "turnover"
+        ],
+        "title": "EngineSide",
         "type": "object"
       },
       "EquityPointOut": {
@@ -1552,6 +1744,17 @@
             "description": "vectorized eller nautilus",
             "title": "Engine",
             "type": "string"
+          },
+          "engine_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Senaste jämförelsen med den andra motorn, om den har gjorts"
           },
           "engine_config": {
             "$ref": "#/components/schemas/EngineConfigOut"
@@ -4166,6 +4369,67 @@
           }
         },
         "summary": "Run Detail",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/backtests/{run_id}/engine-check": {
+      "post": {
+        "description": "Kör körningen i den andra motorn och jämför. Sparas med körningen.\n\nTar några sekunder. 503 om NautilusTrader saknas i miljön.",
+        "operationId": "engine_check_api_backtests__run_id__engine_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/EngineCheckRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Engine Check",
         "tags": [
           "backtests"
         ]

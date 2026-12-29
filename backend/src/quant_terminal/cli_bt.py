@@ -15,6 +15,7 @@ from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_da
 from quant_terminal.backtest.runner import ENGINES, RunSpec
 from quant_terminal.backtest.service import (
     build_spec,
+    check_engines,
     format_metrics,
     format_significance,
     format_value,
@@ -190,6 +191,12 @@ def _show(args: argparse.Namespace) -> int:
                 print(line)
         for warning in run.warnings:
             print(f"Varning: {warning}")
+        if run.engine_check:
+            check = run.engine_check
+            status = (
+                "inom gränserna" if check["ok"] else "skiljer sig: " + "; ".join(check["problems"])
+            )
+            print(f"Motorjämförelse: {status}")
         if run.status == "done":
             for line in format_significance(run_significance(registry, run)):
                 print(line)
@@ -266,6 +273,52 @@ def _report(args: argparse.Namespace) -> int:
     for note in report.notes:
         print(f"Obs: {note}")
     return 0
+
+
+def _engine_name(engine: str) -> str:
+    return "NautilusTrader" if engine == "nautilus" else "Vektoriserad"
+
+
+def _check_engines(args: argparse.Namespace) -> int:
+    """Kör en sparad körning i den andra motorn och jämför. Ger 1 om skillnaden är för stor."""
+    settings = get_settings()
+    policy = validation_policy(settings)
+    with _registry(settings) as registry:
+        run = registry.get(args.id)
+        print(f"Jämför {run.id} ({run.strategy}) i båda motorerna …", flush=True)
+        check = check_engines(registry, run, open_lake(settings), policy, capital=args.capital)
+    a, b = check.base, check.other
+    width = 22
+    print(f"{'':<{width}} {_engine_name(a.engine):>15} {_engine_name(b.engine):>15}")
+    for label, key in (
+        ("Total avkastning", "total_return"),
+        ("CAGR", "cagr"),
+        ("Sharpe", "sharpe"),
+        ("Kostnader", "costs_per_year"),
+    ):
+        left = getattr(a, key) if key != "costs_per_year" else a.costs
+        right = getattr(b, key) if key != "costs_per_year" else b.costs
+        fmt = "total_return" if key in ("total_return", "cagr", "costs_per_year") else key
+        print(f"{label:<{width}} {format_value(fmt, left):>15} {format_value(fmt, right):>15}")
+    print(f"{'Omsättning':<{width}} {a.turnover:>15.2f} {b.turnover:>15.2f}")
+    corr = "-" if check.correlation is None else f"{check.correlation:.5f}"
+    print(f"Korrelation per dag: {corr}. Största skillnad i kapitalkurvan: "
+          f"{check.max_equity_difference * 100:.3f} %.")  # fmt: skip
+    if check.capital:
+        capital = f"{check.capital:,.0f}".replace(",", " ")
+        print(f"NautilusTrader {check.nautilus_version}, startkapital {capital} USD.")
+    for warning in check.warnings:
+        print(f"Obs: {warning}")
+    if check.ok:
+        print("Inom gränserna (config/validation.toml): motorerna ger samma bild.")
+        return 0
+    print("Varning: motorerna skiljer sig mer än gränserna tillåter:")
+    for problem in check.problems:
+        print(f"  - {problem}")
+    print("Vanliga orsaker:")
+    for cause in check.causes:
+        print(f"  - {cause}")
+    return 1
 
 
 def _holdout(args: argparse.Namespace) -> int:
@@ -568,6 +621,13 @@ def add_bt_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         help="ta med den avskilda testperioden (registreras som en titt)",
     )
     run.set_defaults(func=_run)
+
+    chk = bsub.add_parser("check-engines", help="jämför en körning med den andra motorn")
+    chk.add_argument("id")
+    chk.add_argument(
+        "--capital", type=float, help="startkapital i USD för NautilusTrader (standard 1 000 000)"
+    )
+    chk.set_defaults(func=_check_engines)
 
     hold = bsub.add_parser("holdout", help="testperioden och tittarna på den")
     hold.add_argument("strategy", nargs="?", help="bara en strategi")
