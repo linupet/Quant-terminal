@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from quant_terminal.backtest.lookahead import check_no_lookahead
-from quant_terminal.backtest.registry import RunRegistry, load_data, spec_from_run
+from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
 from quant_terminal.backtest.runner import RunSpec
 from quant_terminal.backtest.service import (
     build_spec,
@@ -18,6 +19,7 @@ from quant_terminal.backtest.service import (
     open_lake,
     open_registry,
     parse_params,
+    run_report,
 )
 from quant_terminal.backtest.strategy import get_strategy, list_strategies
 from quant_terminal.backtest.sweep import SweepError, parse_grid, run_sweep
@@ -156,6 +158,73 @@ def _show(args: argparse.Namespace) -> int:
         return 0
 
 
+_MONTHS = ("jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec")
+
+
+def _pct(x: float | None, width: int = 7) -> str:
+    return f"{'-':>{width}}" if x is None else f"{x * 100:>{width}.1f}"
+
+
+def _report(args: argparse.Namespace) -> int:
+    """Visar resultatrapporten för en körning."""
+    settings = get_settings()
+    try:
+        lake = open_lake(settings)
+    except RegistryError:
+        lake = None
+    with _registry(settings) as registry:
+        run = registry.get(args.id)
+        report = run_report(registry, run, lake)
+    if args.json:
+        print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+    print(f"Rapport för {run.id}: {run.strategy}, {report.start} till {report.end}")
+    print(
+        f"Brutto {report.gross_return * 100:.2f} %, netto {report.net_return * 100:.2f} %, "
+        f"kostnader {report.cost_drag * 100:.2f} procentenheter"
+    )
+    print()
+    print("Avkastning per månad (%)")
+    print(
+        "År    "
+        + "".join(f"{m:>7}" for m in _MONTHS)
+        + f"{'År':>8}"
+        + (f"{report.benchmark:>8}" if report.benchmark else "")
+    )
+    by_year: dict[int, dict[int, float]] = {}
+    for p in report.monthly:
+        by_year.setdefault(p.year, {})[p.month or 0] = p.strategy
+    for y in report.yearly:
+        row = by_year.get(y.year, {})
+        cells = "".join(_pct(row.get(m)) for m in range(1, 13))
+        bench = _pct(y.benchmark, 8) if report.benchmark else ""
+        print(f"{y.year:<6}{cells}{_pct(y.strategy, 8)}{bench}")
+    print()
+    print("Djupaste drawdowns")
+    for d in report.drawdowns:
+        back = d.recovery or "ej återhämtad"
+        print(
+            f"  {d.depth * 100:7.1f} %  topp {d.peak}  botten {d.trough}  åter {back}"
+            f"  ({d.days} dagar)"
+        )
+    if report.contributions:
+        print()
+        print("Störst bidrag till bruttoavkastningen")
+        for c in report.contributions[: args.top]:
+            print(
+                f"  {c.ticker:<6} {c.contribution * 100:8.2f} %  snittvikt "
+                f"{c.average_weight * 100:5.1f} %  {c.days_held} dagar"
+            )
+    print()
+    print(
+        f"{len(report.positions)} positioner, {len(report.rebalances)} ombalanseringar, "
+        f"{len(report.trades)} affärer. Hela listan: qt bt report {run.id} --json"
+    )
+    for note in report.notes:
+        print(f"Obs: {note}")
+    return 0
+
+
 def _reproduce(args: argparse.Namespace) -> int:
     """Kör om en körning och jämför resultatet byte för byte."""
     settings = get_settings()
@@ -272,6 +341,12 @@ def add_bt_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     show = bsub.add_parser("show", help="visa en körning")
     show.add_argument("id")
     show.set_defaults(func=_show)
+
+    report = bsub.add_parser("report", help="resultatrapport: månader, drawdowns och bidrag")
+    report.add_argument("id")
+    report.add_argument("--json", action="store_true", help="hela rapporten som JSON")
+    report.add_argument("--top", type=int, default=10, help="antal tickers med störst bidrag")
+    report.set_defaults(func=_report)
 
     rep = bsub.add_parser("reproduce", help="kör om en körning och jämför byte för byte")
     rep.add_argument("id")

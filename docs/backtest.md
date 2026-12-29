@@ -58,6 +58,28 @@ En ny strategi skrivs som en klass i `backend/src/quant_terminal/backtest/strate
 
 Ett nyckeltal som inte går att räkna, till exempel Sharpe för en serie helt utan variation, visas som `-` och förklaras under tabellen.
 
+## Resultatrapport
+
+```sh
+docker compose exec backend qt bt report <id>
+docker compose exec backend qt bt report <id> --json   # allt, även rullande mått och affärer
+```
+
+Rapporten räknas ur körningens sparade resultatfiler och samma version av datasjön. Ingenting körs om, så den fungerar även för gamla körningar.
+
+| Del | Innehåll |
+|---|---|
+| Månader och år | Sammansatt avkastning per kalendermånad och år, för strategin och referensen |
+| Rullande mått | Sharpe, volatilitet och beta mot referensen över 6 och 12 månader (126 och 252 dagar) |
+| Drawdowns | De fem djupaste perioderna: topp, botten, återhämtning och antal handelsdagar |
+| Bidrag | Hur mycket varje ticker bidrog till bruttoavkastningen, med snittvikt och antal dagar |
+| Positioner | Varje sammanhängande innehav: in, ut, snittvikt, tickerns egen avkastning och bidraget |
+| Affärer | Varje ändrad vikt med pris, handlad andel och kostnad, och en summering per handelsdag |
+
+Bidragen länkas med Cariños metod. Det dagliga bidraget är vikten vid föregående stängning gånger tickerns avkastning, och dagarna vägs så att summan av alla bidrag blir exakt den sammansatta bruttoavkastningen. Skillnaden mellan brutto och netto visas som kostnader.
+
+Om versionen av datasjön har tagits bort visas rapporten ändå, men utan bidrag, priser och referens.
+
 ## Parametersvep
 
 ```sh
@@ -88,6 +110,7 @@ API:t nås på `http://localhost:8080/api/...` och dokumenteras interaktivt på 
 | `POST /api/backtests` | Kör en backtest och sparar den. Svarar med detaljerna (201). |
 | `GET /api/backtests?strategy=&limit=` | Sparade körningar, nyast först |
 | `GET /api/backtests/{id}` | Inställningar, nyckeltal, kapitalkurva med drawdown och slutinnehav |
+| `GET /api/backtests/{id}/report` | Resultatrapporten (se ovan). `409` om körningen inte är klar. |
 
 Exempel:
 
