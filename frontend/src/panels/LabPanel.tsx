@@ -18,6 +18,7 @@ import { defaultSweepConfig, parseSweepConfig, sweepSchema } from '../lab/sweepC
 import { useSweepJob } from '../lab/useSweepJob'
 import { formatNumber, formatPercent, signClass } from '../lib/format'
 import { useWorkspace } from '../workspace/WorkspaceContext'
+import { HoldoutStatus } from './HoldoutStatus'
 import { fieldErrors, paramSummary } from './runs'
 
 ModuleRegistry.registerModules([
@@ -223,6 +224,15 @@ export default function LabPanel({ strategy: initial }: { strategy?: string }) {
           </span>
         )}
         <span className="status-spacer" />
+        <HoldoutStatus strategy={strategy.name} />
+        <button
+          type="button"
+          className="tool-button"
+          onClick={() => openPanel('walkforward', { strategy: strategy.name })}
+          title="Pröva rutnätet med walk-forward"
+        >
+          WALK-FORWARD
+        </button>
         <button
           type="button"
           className="tool-button"

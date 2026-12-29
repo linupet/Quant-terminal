@@ -743,3 +743,71 @@
     color: #000;
   }
 }
+
+/* Walk-forward (#76) */
+.wf {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.wf-body {
+  display: grid;
+  grid-template-columns: minmax(320px, 34%) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.wf-config {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wf-config .lab-config {
+  flex: 1;
+}
+
+.wf-help {
+  margin: 0;
+  padding: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.wf-results {
+  overflow: auto;
+  border-left: 1px solid var(--line);
+}
+
+.wf-summary {
+  margin: var(--space-2) var(--space-3);
+}
+
+.wf-chart {
+  position: relative;
+  height: 300px;
+}
+
+.wf-windows {
+  margin: var(--space-3);
+}
+
+.wf-windows th,
+.wf-windows td {
+  white-space: nowrap;
+}
+
+.wf-result > p.status-warn,
+.wf-result > p.muted {
+  margin: var(--space-2) var(--space-3);
+}
+
+.holdout-status {
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.engine-check ul {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-4);
+}

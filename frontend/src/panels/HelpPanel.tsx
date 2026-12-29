@@ -35,6 +35,13 @@ export function HelpPanel() {
           ))}
         </tbody>
       </table>
+      <h2 className="panel-heading">Validering</h2>
+      <p>
+        Innan en strategi används: pröva den med <span className="amber">WF</span> (walk-forward),
+        se hur säker Sharpe är i <span className="amber">REPORT</span>, jämför motorerna i
+        körningen, och titta på den avskilda testperioden en enda gång. Arbetsgången och hur
+        siffrorna tolkas står i <span className="amber">docs/validering.md</span> i repot.
+      </p>
       <h2 className="panel-heading">Tredjepartsprogramvara</h2>
       <p className="muted">
         Graferna använder TradingView Lightweight Charts™, Copyright © TradingView, Inc.,{' '}

@@ -18,6 +18,10 @@ import type {
   SweepRequest,
   SweepSummaryOut,
   Universe,
+  WalkForwardDetailOut,
+  WalkForwardJobOut,
+  WalkForwardRequest,
+  WalkForwardSummaryOut,
 } from './schema'
 
 export class ApiError extends Error {
@@ -120,6 +124,14 @@ export function createApi(fetchFn: typeof fetch = globalFetch, baseUrl = '') {
     sweepJob: (id: string) => get<SweepJobOut>(`/api/sweeps/jobs/${encodeURIComponent(id)}`),
     sweeps: (limit = 50) => get<SweepSummaryOut[]>('/api/sweeps', { limit }),
     sweep: (id: string) => get<SweepDetailOut>(`/api/sweeps/${encodeURIComponent(id)}`),
+    startWalkForward: (request: WalkForwardRequest) =>
+      post<WalkForwardJobOut>('/api/walkforwards', request),
+    walkForwardJob: (id: string) =>
+      get<WalkForwardJobOut>(`/api/walkforwards/jobs/${encodeURIComponent(id)}`),
+    walkForwards: (opts: { strategy?: string; limit?: number } = {}) =>
+      get<WalkForwardSummaryOut[]>('/api/walkforwards', opts),
+    walkForward: (id: string) =>
+      get<WalkForwardDetailOut>(`/api/walkforwards/${encodeURIComponent(id)}`),
   }
 }
 

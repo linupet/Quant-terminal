@@ -10,6 +10,7 @@ export type PanelParams = {
   help: Record<string, never>
   backtest: { strategy?: string }
   lab: { strategy?: string }
+  walkforward: { strategy?: string }
   compare: { ids: string[] }
 }
 

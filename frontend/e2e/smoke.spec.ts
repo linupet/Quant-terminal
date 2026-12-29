@@ -184,7 +184,7 @@ test('strategilabbet visar källkoden och kör ett svep i realtid', async ({ pag
   // Monaco är paketerad med appen: källkoden visas utan anrop till andra värdar.
   await expect(lab.locator('.lab-source .monaco-editor')).toBeVisible()
   await expect(lab.locator('.lab-source .view-lines')).toContainText('class SectorMomentum')
-  await expect(lab.getByText('9 varianter')).toBeVisible()
+  await expect(lab.getByText('9 varianter', { exact: true })).toBeVisible()
   await lab.getByRole('button', { name: 'KÖR SVEP' }).click()
   if (status.current === null) {
     await expect(lab.getByRole('alert')).toContainText('qt data sync')
@@ -245,4 +245,65 @@ test('rapporten visar värmekartan och går att skriva ut', async ({ page, reque
 
   expect(problems, 'fel i webbläsarens konsol').toEqual([])
   expect(foreign, 'anrop till andra värdar').toEqual([])
+})
+
+test('walk-forward körs från terminalen med förlopp', async ({ page, request }) => {
+  const status = await (await request.get('/api/data/status')).json()
+  const foreign: string[] = []
+  page.on('request', (req) => {
+    const host = new URL(req.url()).hostname
+    if (!['127.0.0.1', 'localhost'].includes(host)) foreign.push(req.url())
+  })
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.keyboard.press('/')
+  const input = page.getByLabel('Kommando')
+  await input.fill('WF momentum')
+  await input.press('Enter')
+  const wf = page.locator('.wf')
+  await expect(wf.getByText('9 varianter per fönster', { exact: true })).toBeVisible()
+  await expect(wf.locator('.wf-config .monaco-editor')).toBeVisible()
+  await wf.getByRole('button', { name: 'KÖR WALK-FORWARD' }).click()
+  if (status.current === null) {
+    await expect(wf.getByRole('alert')).toContainText('qt data sync')
+  } else {
+    // Förloppet visas medan analysen körs. En tidigare sparad analys kan synas redan innan,
+    // så testet väntar på att den nya blir klar.
+    const progress = wf.getByLabel('Förlopp')
+    await expect(progress).toBeVisible()
+    await expect(progress).toBeHidden({ timeout: 120_000 })
+    await expect(wf.getByRole('button', { name: 'KÖR WALK-FORWARD' })).toBeEnabled()
+    const windows = wf.getByRole('table', { name: 'Fönster' })
+    await expect(windows).toBeVisible()
+    await expect(windows.locator('tbody tr').first()).toContainText('lookback=')
+    await expect(wf.getByText(/effektivitet/)).toBeVisible()
+    await expect(wf.locator('canvas').first()).toBeVisible()
+  }
+  expect(foreign, 'anrop till andra värdar').toEqual([])
+})
+
+test('körningen jämförs med NautilusTrader', async ({ page, request, baseURL }) => {
+  const status = await (await request.get('/api/data/status')).json()
+  test.skip(status.current === null, 'tom datasjö: ingen körning att jämföra')
+  const created = await request.post('/api/backtests', {
+    data: { strategy: 'momentum', params: { top_n: 3 }, start: '2020-01-01' },
+    headers: { Origin: baseURL!.replace(/\/$/, '') },
+  })
+  expect(created.status(), await created.text()).toBe(201)
+  const run = (await created.json()) as { id: string }
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.keyboard.press('/')
+  const input = page.getByLabel('Kommando')
+  await input.fill(`RUN ${run.id}`)
+  await input.press('Enter')
+  const panel = page.locator('.run-panel')
+  await expect(panel.getByText(/testperioden från \d{4}-\d{2}-\d{2}/)).toBeVisible()
+  await panel.getByRole('button', { name: 'JÄMFÖR MOTORER' }).click()
+  await expect(panel.getByRole('table', { name: 'Motorjämförelse' })).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(panel.getByText('Inom gränserna: motorerna ger samma bild.')).toBeVisible()
 })

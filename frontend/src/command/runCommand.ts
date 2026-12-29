@@ -28,6 +28,9 @@ export function runCommand(command: Command, workspace: WorkspaceApi): string {
     case 'lab':
       workspace.openPanel('lab', command.strategy ? { strategy: command.strategy } : {})
       return 'Strategilabb'
+    case 'walkforward':
+      workspace.openPanel('walkforward', command.strategy ? { strategy: command.strategy } : {})
+      return 'Walk-forward'
     case 'layoutReset':
       workspace.resetLayout()
       return 'Standardlayouten är återställd'

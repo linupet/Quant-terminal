@@ -16,6 +16,7 @@ Skriv i fältet överst. `/` eller Ctrl+K hoppar dit, Esc lämnar. Gemener och v
 | `WATCH` | Bevakningslistan |
 | `STATUS` | Datasjön, kvalitet och budget |
 | `LAB [strategi]` | Strategilabbet med svep |
+| `WF [strategi]` | Walk-forward |
 | `LAYOUT RESET` | Standardlayouten |
 | `HELP` eller `?` | Alla kommandon och kortkommandon |
 
@@ -30,12 +31,13 @@ Panelerna kan dras, delas, läggas som flikar och ändras i storlek. Layouten sp
 | **Bevakning** | Universumets bolag och referenser: senaste kurs, avkastning 1D, 1M, i år, 1Y och 3M, avstånd från 52-veckorstoppen, volym. Sortera på kolumnerna, filtrera med fältet eller på typ. Klick på en rad öppnar grafen. |
 | **Graf** | Candlesticks och volym. Period 1M till MAX, justerade (JUST) eller ojusterade (RÅ) priser. |
 | **Körningar** | Alla körningar i registret, från terminalen och från `qt bt run`. Markera två eller fler med kryssrutan och tryck JÄMFÖR. |
-| **Körning** | Kapitalkurva mot referensen (SMH), drawdown, nyckeltal, slutinnehav och alla inställningar, inklusive kodhash. |
+| **Körning** | Kapitalkurva mot referensen (SMH), drawdown, nyckeltal, slutinnehav och alla inställningar, inklusive motor, kodhash och testperiodens status. JÄMFÖR MOTORER kör om körningen i NautilusTrader och jämför. |
 | **Rapport** | Kapitalkurva mot SMH och drawdown, rullande Sharpe (6 och 12 månader), avkastning per månad som värmekarta, de djupaste drawdowns, hur säker Sharpe är (PSR och deflated Sharpe), bidrag per ticker, och alla positioner och affärer. Öppnas med RAPPORT i körningen eller `REPORT <id>`. |
 | **Ny backtest** | Formulär byggt från strategins parametrar. Fel visas vid fältet de gäller. |
 | **Jämförelse** | Flera kapitalkurvor i samma graf och nyckeltal sida vid sida. |
 | **Datastatus** | Aktuell version av datasjön, senaste synk, budget per källa, kvalitetsfynd och alla versioner. |
 | **Labb** | Strategins källkod, svepets inställningar och resultat (se nedan). |
+| **Walk-forward** | Rutnät och fönster som JSON, start med förlopp, kurvan utanför urvalet mot SMH, fönstren med vald variant och Sharpe in och ut, och effektiviteten. Se [Validering](validering.md). |
 
 Statusraden längst ned visar datasjöns version, kvalitet, senaste synk och budgeten för Tiingo och Yahoo. Den blir röd om backend slutar svara.
 
