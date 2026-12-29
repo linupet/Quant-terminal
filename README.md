@@ -40,7 +40,8 @@ yfinance (kontroll) ─┘                                              │
 - [Datasjön](docs/datasjo.md): versionerade ögonblicksbilder, justering och läsning
 - [Data-API](docs/api.md): endpoints, priser och TypeScript-typer för frontend
 - [Terminalen](docs/terminal.md): kommandon, paneler, strategilabbet och kortkommandon
-- [Backtester](docs/backtest.md): köra strategier, svep, nyckeltal och backtest-API:t
+- [Backtester](docs/backtest.md): köra strategier, svep, nyckeltal, rapporten, två motorer och backtest-API:t
+- [Validering](docs/validering.md): walk-forward, deflated Sharpe, motorjämförelsen och den avskilda testperioden, och hur de tolkas
 - [Körregistret](docs/korregister.md): sparade körningar, resultatfiler, återskapning och migreringar
 - [KOSTNAD.md](KOSTNAD.md): varför allt är gratis, licenser och beroenden
 

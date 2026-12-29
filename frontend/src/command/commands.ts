@@ -3,7 +3,7 @@
 // Syntax i Bloomberg-stil, gemener och versaler lika:
 //   NVDA GO        graf för en ticker (GO kan utelämnas för kända tickers)
 //   BT momentum    ny backtest för en strategi
-//   RUNS, RUN <id>, REPORT <id>, WATCH, STATUS, LAB [strategi], LAYOUT RESET, HELP
+//   RUNS, RUN <id>, REPORT <id>, WATCH, STATUS, LAB [strategi], WF [strategi], LAYOUT RESET, HELP
 
 export type Command =
   | { kind: 'chart'; ticker: string }
@@ -14,6 +14,7 @@ export type Command =
   | { kind: 'watch' }
   | { kind: 'status' }
   | { kind: 'lab'; strategy?: string }
+  | { kind: 'walkforward'; strategy?: string }
   | { kind: 'layoutReset' }
   | { kind: 'help' }
 
@@ -43,6 +44,11 @@ export const COMMANDS: readonly CommandHelp[] = [
   { syntax: 'WATCH', description: 'Bevakningslistan', example: 'WATCH' },
   { syntax: 'STATUS', description: 'Datasjön, kvalitet och budget', example: 'STATUS' },
   { syntax: 'LAB [strategi]', description: 'Strategilabb och svep', example: 'LAB momentum' },
+  {
+    syntax: 'WF [strategi]',
+    description: 'Walk-forward: välj i träningen, pröva utanför',
+    example: 'WF momentum',
+  },
   { syntax: 'LAYOUT RESET', description: 'Återställ standardlayouten', example: 'LAYOUT RESET' },
   { syntax: 'HELP', description: 'Alla kommandon och kortkommandon', example: 'HELP' },
 ]
@@ -59,10 +65,15 @@ function strategyError(word: string, ctx: CommandContext): string {
   return `Okänd strategi ${word}. Finns: ${list}`
 }
 
-function withStrategy(kind: 'backtest' | 'lab', rest: string[], ctx: CommandContext): ParseResult {
+const KEYWORD = { backtest: 'BT', lab: 'LAB', walkforward: 'WF' } as const
+
+function withStrategy(
+  kind: 'backtest' | 'lab' | 'walkforward',
+  rest: string[],
+  ctx: CommandContext,
+): ParseResult {
   if (rest.length === 0) return { ok: true, command: { kind } }
-  if (rest.length > 1)
-    return { ok: false, error: `${kind === 'lab' ? 'LAB' : 'BT'} tar en strategi` }
+  if (rest.length > 1) return { ok: false, error: `${KEYWORD[kind]} tar en strategi` }
   const strategy = findStrategy(rest[0]!, ctx)
   return strategy
     ? { ok: true, command: { kind, strategy } }
@@ -100,6 +111,8 @@ export function parseCommand(input: string, ctx: CommandContext): ParseResult {
       return withStrategy('backtest', rest, ctx)
     case 'LAB':
       return withStrategy('lab', rest, ctx)
+    case 'WF':
+      return withStrategy('walkforward', rest, ctx)
     case 'RUN':
     case 'REPORT':
     case 'RAPPORT': {
@@ -143,13 +156,18 @@ export function suggest(
   const words = upper.split(/\s+/)
   const out: Suggestion[] = []
 
-  if (words.length === 2 && (words[0] === 'BT' || words[0] === 'LAB')) {
+  const details: Record<string, string> = {
+    BT: 'Ny backtest',
+    LAB: 'Strategilabb',
+    WF: 'Walk-forward',
+  }
+  if (words.length === 2 && words[0]! in details) {
     for (const s of ctx.strategies) {
       if (s.toUpperCase().startsWith(words[1]!)) {
         out.push({
           value: `${words[0]} ${s}`,
           label: `${words[0]} ${s}`,
-          detail: words[0] === 'BT' ? 'Ny backtest' : 'Strategilabb',
+          detail: details[words[0]!]!,
         })
       }
     }

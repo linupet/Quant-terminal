@@ -6,6 +6,7 @@ import { ComparePanel } from '../panels/ComparePanel'
 import { DataStatusPanel } from '../panels/DataStatusPanel'
 import { HelpPanel } from '../panels/HelpPanel'
 import { LazyLabPanel } from '../panels/LazyLabPanel'
+import { LazyWalkForwardPanel } from '../panels/LazyWalkForwardPanel'
 import { ReportPanel } from '../panels/ReportPanel'
 import { RunPanel } from '../panels/RunPanel'
 import { RunsPanel } from '../panels/RunsPanel'
@@ -61,6 +62,10 @@ export const PANELS: Registry = {
   lab: {
     title: () => 'LABB',
     component: ({ params }) => <LazyLabPanel strategy={params.strategy} />,
+  },
+  walkforward: {
+    title: () => 'WALK-FORWARD',
+    component: ({ params }) => <LazyWalkForwardPanel strategy={params.strategy} />,
   },
 }
 

@@ -5,6 +5,8 @@ import { toBenchmarkLine, toDrawdown, toEquityLine } from '../charts/convert'
 import { EquityChart } from '../charts/EquityChart'
 import { formatPercent, formatTime } from '../lib/format'
 import { useWorkspace } from '../workspace/WorkspaceContext'
+import { EngineCheck } from './EngineCheck'
+import { HoldoutStatus } from './HoldoutStatus'
 import { MetricsTable } from './MetricsTable'
 import { paramSummary } from './runs'
 
@@ -148,6 +150,21 @@ export function RunPanel({ id }: { id: string }) {
             <dd>
               max {c.max_gross}, blankning {c.allow_short ? 'ja' : 'nej'}
             </dd>
+            <dt>MOTOR</dt>
+            <dd>
+              {run.engine === 'nautilus'
+                ? `NautilusTrader, hela aktier, ${(run.capital ?? 0).toLocaleString('sv-SE')} USD`
+                : 'vektoriserad'}
+            </dd>
+            <dt>TESTPERIOD</dt>
+            <dd>
+              {run.holdout ? (
+                <span className="status-warn">ingår (titt registrerad) </span>
+              ) : (
+                'ingår inte · '
+              )}
+              <HoldoutStatus strategy={run.strategy} used={run.holdout} />
+            </dd>
             <dt>AFFÄRER</dt>
             <dd>{run.trades}</dd>
             <dt>KOD</dt>
@@ -163,6 +180,12 @@ export function RunPanel({ id }: { id: string }) {
               {w}
             </p>
           ))}
+          {run.status === 'done' && (
+            <>
+              <h2 className="panel-heading">Motorjämförelse</h2>
+              <EngineCheck key={run.id} runId={run.id} saved={run.engine_check ?? null} />
+            </>
+          )}
         </div>
       </div>
     </div>
