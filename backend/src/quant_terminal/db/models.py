@@ -82,6 +82,8 @@ class Run(Base):
     # Motorn (#73): "vectorized" eller "nautilus", med startkapital för den senare.
     engine: Mapped[str] = mapped_column(String(16), server_default="vectorized")
     capital: Mapped[float | None] = mapped_column(Float)
+    # Senaste jämförelsen med den andra motorn (#74), eller None.
+    engine_check: Mapped[dict[str, Any] | None] = mapped_column(Json)
 
     git_commit: Mapped[str | None] = mapped_column(String(64))
     code_hash: Mapped[str] = mapped_column(String(64))

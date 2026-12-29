@@ -22,13 +22,16 @@ from pydantic import BaseModel, Field
 
 import quant_terminal
 from quant_terminal.api.data_routes import SNAPSHOT_PATTERN, UNIVERSE_PATTERN
+from quant_terminal.backtest import nautilus_engine
 from quant_terminal.backtest.engine import EPS, BacktestError
+from quant_terminal.backtest.engine_check import EngineComparison, EngineSide
 from quant_terminal.backtest.metrics import drawdown
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data
 from quant_terminal.backtest.report import Report
 from quant_terminal.backtest.runner import code_hash
 from quant_terminal.backtest.service import (
     build_spec,
+    check_engines,
     open_lake,
     open_registry,
     run_report,
@@ -207,6 +210,9 @@ class RunDetailOut(RunSummaryOut):
         default=None,
         description="PSR, deflated Sharpe och minsta mätperiod, med alla prövade varianter",
     )
+    engine_check: EngineComparison | None = Field(
+        default=None, description="Senaste jämförelsen med den andra motorn, om den har gjorts"
+    )
 
 
 # --- Hjälpfunktioner ---
@@ -331,7 +337,19 @@ def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut
         holdings=holdings,
         trades=trades,
         significance=significance,
+        engine_check=EngineComparison(**_comparison_fields(run.engine_check))
+        if run.engine_check
+        else None,
     )
+
+
+def _comparison_fields(raw: dict[str, Any]) -> dict[str, Any]:
+    """Sparad jämförelse (JSON) till fälten i EngineComparison."""
+    return {
+        **raw,
+        "base": EngineSide(**raw["base"]),
+        "other": EngineSide(**raw["other"]),
+    }
 
 
 # --- Endpoints ---
@@ -474,6 +492,47 @@ def run_report_route(
         return run_report(registry, run, lake)
     except RegistryError as exc:
         raise HTTPException(409, str(exc)) from exc
+
+
+class EngineCheckRequest(BaseModel):
+    """Inställningar för jämförelsen mellan motorerna."""
+
+    capital: float | None = Field(
+        default=None, gt=0, le=1e12, description="Startkapital i USD för NautilusTrader"
+    )
+
+
+@router.post("/{run_id}/engine-check")
+def engine_check(
+    request: Request,
+    run_id: Annotated[str, Path(pattern=RUN_ID_PATTERN)],
+    body: EngineCheckRequest | None = None,
+) -> EngineComparison:
+    """Kör körningen i den andra motorn och jämför. Sparas med körningen.
+
+    Tar några sekunder. 503 om NautilusTrader saknas i miljön.
+    """
+    settings: Settings = request.app.state.settings
+    if not nautilus_engine.available():
+        raise HTTPException(503, "NautilusTrader är inte installerat i den här miljön")
+    registry = _registry(request)
+    try:
+        run = registry.get(run_id)
+    except RegistryError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    try:
+        lake = open_lake(settings)
+        return check_engines(
+            registry,
+            run,
+            lake,
+            validation_policy(settings),
+            capital=body.capital if body else None,
+        )
+    except RegistryError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (LakeError, ValueError, UniverseError) as exc:
+        raise HTTPException(409, f"datan för körningen kan inte läsas: {exc}") from exc
 
 
 @router.post("", status_code=201)

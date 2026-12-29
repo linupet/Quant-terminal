@@ -28,6 +28,7 @@ Docker-avbilden och i CI på Linux.
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import importlib.util
 import inspect
 import warnings
@@ -68,11 +69,11 @@ def available() -> bool:
 
 
 def version() -> str | None:
-    if not available():
+    """Installerad version, ur paketets metadata (utan att importera det)."""
+    try:
+        return importlib.metadata.version("nautilus_trader")
+    except importlib.metadata.PackageNotFoundError:
         return None
-    import nautilus_trader  # noqa: PLC0415  # valfritt beroende
-
-    return str(nautilus_trader.__version__)
 
 
 def engine_hash() -> str:

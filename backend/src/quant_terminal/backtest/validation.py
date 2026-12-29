@@ -13,7 +13,7 @@ precis som de gjordes.
 from __future__ import annotations
 
 import tomllib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, fields, replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -27,10 +27,21 @@ class HoldoutError(BacktestError):
 
 
 @dataclass(frozen=True)
+class EngineThresholds:
+    """Gränser för jämförelsen mellan motorerna (#74)."""
+
+    max_cagr_difference: float = 0.005
+    min_correlation: float = 0.995
+    max_equity_difference: float = 0.02
+    max_cost_difference: float = 0.25
+
+
+@dataclass(frozen=True)
 class ValidationPolicy:
     """Inställningarna i config/validation.toml."""
 
     holdout_start: date | None = None
+    engine_check: EngineThresholds = field(default_factory=EngineThresholds)
 
     @classmethod
     def load(cls, path: Path | None = None) -> ValidationPolicy:
@@ -46,7 +57,18 @@ class ValidationPolicy:
         if start is not None and not isinstance(start, date):
             msg = f"{path}: [holdout] start måste vara ett datum (ÅÅÅÅ-MM-DD), inte {start!r}"
             raise ValueError(msg)
-        return cls(holdout_start=start)
+        section = raw.get("engine_check", {})
+        known = {f.name for f in fields(EngineThresholds)}
+        unknown = sorted(set(section) - known)
+        if unknown:
+            msg = f"{path}: okända inställningar i [engine_check]: {', '.join(unknown)}"
+            raise ValueError(msg)
+        try:
+            thresholds = EngineThresholds(**{k: float(v) for k, v in section.items()})
+        except (TypeError, ValueError):
+            msg = f"{path}: [engine_check] måste vara tal"
+            raise ValueError(msg) from None
+        return cls(holdout_start=start, engine_check=thresholds)
 
     @property
     def last_development_day(self) -> date | None:
