@@ -80,6 +80,22 @@ Bidragen länkas med Cariños metod. Det dagliga bidraget är vikten vid föreg�
 
 Om versionen av datasjön har tagits bort visas rapporten ändå, men utan bidrag, priser och referens.
 
+## Hur säker är Sharpe?
+
+`qt bt show` och rapporten visar tre mått på hur mycket man kan lita på en körnings Sharpe.
+
+| Mått | Betyder |
+|---|---|
+| **PSR** (probabilistic Sharpe) | Sannolikheten att den verkliga Sharpe är över 0, med hänsyn till hur lång serien är och hur ojämn avkastningen är. Negativ skevhet och tjocka svansar sänker den. |
+| **DSR** (deflated Sharpe) | Samma, men jämfört med den högsta Sharpe som den bästa av alla prövade varianter skulle få av ren tur. Antalet varianter hämtas ur registret, och spridningen ur svepen och körningarna. |
+| **Minsta mätperiod** | Hur lång serien behöver vara för att PSR ska bli 95 %. |
+
+En tumregel är att se DSR under 95 % som ett tecken på att resultatet kan vara tur. Pröva då strategin på data som inte har använts, i testperioden eller med walk-forward.
+
+DSR blir strängare med tiden. Varje ny variant som prövas höjer tröskeln, också för gamla körningar av samma strategi. Det är avsiktligt: det är det totala antalet försök som avgör hur mycket tur som kan ligga bakom det bästa resultatet.
+
+Formlerna kommer från Bailey och López de Prado (2012 och 2014), och testerna kontrollerar att räkneexemplet i artikeln ger samma svar (DSR 0,9004). Sharpe räknas per dag i formlerna och visas i årstakt.
+
 ## Parametersvep
 
 ```sh

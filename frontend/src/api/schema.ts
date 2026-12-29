@@ -227,6 +227,7 @@ export type Report = {
   rebalances: Rebalance[];
   trades: Trade[];
   notes?: string[];
+  significance?: SharpeSignificance | null;
 };
 
 /** Rullande mått en dag. None där fönstret inte är fullt. */
@@ -271,6 +272,8 @@ export type RunDetailOut = {
   benchmark_equity: BenchmarkPointOut[];
   holdings: HoldingOut[];
   trades: number;
+  /** PSR, deflated Sharpe och minsta mätperiod, med alla prövade varianter */
+  significance?: SharpeSignificance | null;
 };
 
 /** En backtest att köra. Allt utom strategin har standardvärden enligt ADR-0004. */
@@ -304,6 +307,23 @@ export type RunSummaryOut = {
   total_return: number | null;
   max_drawdown: number | null;
   error: string | null;
+};
+
+/** Hur säker körningens Sharpe är, i ord och siffror. */
+export type SharpeSignificance = {
+  observations: number;
+  sharpe: number;
+  skewness: number;
+  kurtosis: number;
+  psr: number;
+  trials: number;
+  trial_sharpe_std: number | null;
+  expected_max_sharpe: number;
+  dsr: number;
+  min_track_record_days: number | null;
+  min_track_record_years: number | null;
+  verdict: string;
+  notes?: string[];
 };
 
 /** En version i datasjön. */
