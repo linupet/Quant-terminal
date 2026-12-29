@@ -585,3 +585,161 @@
   background: var(--bg);
   border: 1px solid var(--line-strong);
 }
+
+/* Rapport (#75) */
+.report-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.report-summary {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.report-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-auto-rows: min-content;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.report-charts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.report-chart {
+  position: relative;
+  height: 320px;
+}
+
+.report-chart-small {
+  height: 170px;
+  border-top: 1px solid var(--line);
+}
+
+.report-side {
+  padding: 0 var(--space-4) var(--space-4);
+  border-left: 1px solid var(--line);
+}
+
+.report-heatmap,
+.report-list {
+  grid-column: 1 / -1;
+  padding: 0 var(--space-3) var(--space-3);
+  border-top: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.report-grid {
+  height: 300px;
+}
+
+.heatmap {
+  border-collapse: collapse;
+}
+
+.heatmap th,
+.heatmap td {
+  padding: 1px 6px;
+}
+
+/* Värdena står alltid som text, så färgen är bara ett stöd. */
+.heatmap td.heat {
+  color: var(--text);
+  min-width: 52px;
+}
+
+.heatmap .heat-total {
+  font-weight: bold;
+  border-left: 1px solid var(--line-strong);
+}
+
+.significance .kv {
+  margin-bottom: var(--space-2);
+}
+
+/* Utskrift: bara rapporten, i svart på vitt (Cmd+P eller SKRIV UT). */
+#print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body:has(#print-root > *) > :not(#print-root) {
+    display: none !important;
+  }
+
+  html:has(#print-root > *),
+  body:has(#print-root > *) {
+    color-scheme: light; /* annars blir sidans marginaler mörka */
+    background: #fff;
+    height: auto;
+    overflow: visible;
+  }
+
+  #print-root .report-summary {
+    white-space: normal;
+  }
+
+  #print-root {
+    display: block;
+    color: #000;
+    background: #fff;
+    font-size: 10pt;
+  }
+
+  #print-root h1 {
+    font-size: 14pt;
+    margin: 0 0 4pt;
+  }
+
+  #print-root h2 {
+    font-size: 11pt;
+    margin: 10pt 0 3pt;
+    break-after: avoid;
+  }
+
+  #print-root .print-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    break-inside: avoid;
+  }
+
+  #print-root table {
+    border-collapse: collapse;
+    break-inside: avoid;
+  }
+
+  #print-root th,
+  #print-root td {
+    color: #000;
+    border: 1px solid #ccc;
+    padding: 1pt 4pt;
+  }
+
+  #print-root .heat {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    color: #fff;
+  }
+
+  #print-root .up,
+  #print-root .down,
+  #print-root .amber,
+  #print-root .muted,
+  #print-root .status-warn {
+    color: #000;
+  }
+}

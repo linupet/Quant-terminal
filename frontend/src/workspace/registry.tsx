@@ -6,6 +6,7 @@ import { ComparePanel } from '../panels/ComparePanel'
 import { DataStatusPanel } from '../panels/DataStatusPanel'
 import { HelpPanel } from '../panels/HelpPanel'
 import { LazyLabPanel } from '../panels/LazyLabPanel'
+import { ReportPanel } from '../panels/ReportPanel'
 import { RunPanel } from '../panels/RunPanel'
 import { RunsPanel } from '../panels/RunsPanel'
 import { WatchlistPanel } from '../panels/WatchlistPanel'
@@ -36,6 +37,10 @@ export const PANELS: Registry = {
   run: {
     title: (p) => `KÖRNING ${p.id.slice(4, 8)}-${p.id.slice(9, 13)}`,
     component: ({ params }) => <RunPanel id={params.id} />,
+  },
+  report: {
+    title: (p) => `RAPPORT ${p.id.slice(4, 8)}-${p.id.slice(9, 13)}`,
+    component: ({ params }) => <ReportPanel id={params.id} />,
   },
   status: {
     title: () => 'DATASTATUS',

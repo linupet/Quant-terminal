@@ -16,6 +16,9 @@ export function runCommand(command: Command, workspace: WorkspaceApi): string {
     case 'run':
       workspace.openPanel('run', { id: command.id })
       return `Körning ${command.id}`
+    case 'report':
+      workspace.openPanel('report', { id: command.id })
+      return `Rapport ${command.id}`
     case 'watch':
       workspace.openPanel('watchlist')
       return 'Bevakning'
