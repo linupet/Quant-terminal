@@ -12,6 +12,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
@@ -36,8 +38,9 @@ from quant_terminal.backtest.runner import (
 from quant_terminal.backtest.strategy import ParamValue, get_strategy
 from quant_terminal.backtest.sweep import SweepResult, overfitting_warning
 from quant_terminal.backtest.validation import repeated_look_warning
+from quant_terminal.backtest.walkforward import WalkForwardResult
 from quant_terminal.data.lake import DataLake
-from quant_terminal.db.models import HoldoutLook, Run, StrategyTrial, Sweep
+from quant_terminal.db.models import HoldoutLook, Run, StrategyTrial, Sweep, WalkForward
 from quant_terminal.universe import load_universe
 
 STATUS_RUNNING, STATUS_DONE, STATUS_FAILED = "running", "done", "failed"
@@ -225,6 +228,95 @@ class RunRegistry:
         with Session(self.engine) as session:
             stmt = select(func.count()).where(StrategyTrial.strategy == strategy)
             return int(session.scalar(stmt) or 0)
+
+    # --- Walk-forward (#72) ---
+
+    def walkforward_dir(self, wf_id: str) -> Path:
+        return self.runs_dir / "walkforwards" / wf_id
+
+    def record_walkforward(
+        self,
+        result: WalkForwardResult,
+        *,
+        universe: str,
+        start: date | None = None,
+        end: date | None = None,
+    ) -> WalkForward:
+        """Sparar kurvan utanför urvalet och registrerar analysen och alla varianter."""
+        wf_id = new_run_id()
+        directory = self.walkforward_dir(wf_id)
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / "returns.parquet"
+        pq.write_table(
+            pa.Table.from_pandas(result.returns, preserve_index=True), path, compression="zstd"
+        )
+        self.record_trials(result.strategy, result.variants, source=wf_id)
+        total = self.variants_tested(result.strategy)
+        warning = overfitting_warning(result.strategy, total)
+        if warning:
+            result.warnings.append(warning)
+        summary = result.summary()
+        record = WalkForward(
+            id=wf_id,
+            created_at=datetime.now(UTC),
+            strategy=result.strategy,
+            grid=result.grid,
+            universe=universe,
+            snapshot=result.snapshot,
+            start=start,
+            end=end,
+            engine_config=config_to_dict(result.config),
+            benchmark=result.benchmark,
+            train_months=result.settings.train_months,
+            test_months=result.settings.test_months,
+            anchored=result.settings.anchored,
+            select_by=result.settings.select_by,
+            windows=summary["windows"],
+            metrics=summary["metrics"],
+            train_sharpe_mean=result.train_sharpe_mean,
+            efficiency=result.efficiency,
+            distinct_params=result.distinct_params,
+            seconds=result.seconds,
+            workers=result.workers,
+            git_commit=detect_git_commit(self.git_commit),
+            code_hash=code_hash(get_strategy(result.strategy)),
+            engine_hash=engine_hash(),
+            variants_tested_total=total,
+            warnings=list(result.warnings),
+            results_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        )
+        with Session(self.engine, expire_on_commit=False) as session, session.begin():
+            session.add(record)
+        return record
+
+    def get_walkforward(self, wf_id: str) -> WalkForward:
+        with Session(self.engine, expire_on_commit=False) as session:
+            wf = session.get(WalkForward, wf_id)
+        if wf is None:
+            msg = f"walk-forward {wf_id} finns inte"
+            raise RegistryError(msg)
+        return wf
+
+    def list_walkforwards(
+        self, *, strategy: str | None = None, limit: int = 50
+    ) -> list[WalkForward]:
+        stmt = (
+            select(WalkForward)
+            .order_by(WalkForward.created_at.desc(), WalkForward.id.desc())
+            .limit(limit)
+        )
+        if strategy:
+            stmt = stmt.where(WalkForward.strategy == strategy)
+        with Session(self.engine, expire_on_commit=False) as session:
+            return list(session.scalars(stmt))
+
+    def walkforward_returns(self, wf_id: str) -> pd.DataFrame:
+        """Kurvan utanför urvalet: returns, gross_returns, turnover, costs och window per dag."""
+        path = self.walkforward_dir(wf_id) / "returns.parquet"
+        if not path.is_file():
+            msg = f"walk-forward {wf_id} saknar resultatfil"
+            raise RegistryError(msg)
+        return pd.read_parquet(path)
 
     def trial_sharpes(self, strategy: str) -> list[float]:
         """Sharpe (årstakt) för varje prövad variant, ur körningar och svep.

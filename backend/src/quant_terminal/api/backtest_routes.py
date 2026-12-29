@@ -252,15 +252,15 @@ def _summary(run: Run) -> dict[str, Any]:
     }
 
 
-def _benchmark_equity(
-    settings: Settings, run: Run, days: pd.DatetimeIndex
+def benchmark_equity(
+    settings: Settings, benchmark: str | None, snapshot: str, days: pd.DatetimeIndex
 ) -> list[BenchmarkPointOut]:
     """Referensens kapitalkurva ur samma version av datasjön som körningen."""
-    if not run.benchmark or len(days) == 0:
+    if not benchmark or len(days) == 0:
         return []
     try:
         df = DataLake(settings.lake_dir).prices(
-            [run.benchmark], days[0].date(), days[-1].date(), adjusted=True, snapshot=run.snapshot
+            [benchmark], days[0].date(), days[-1].date(), adjusted=True, snapshot=snapshot
         )
     except (LakeError, OSError, ValueError):
         return []  # versionen finns inte längre, eller referensen saknas
@@ -294,7 +294,9 @@ def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut
             EquityPointOut(day=str(d.date()), equity=float(e), drawdown=float(x))
             for d, e, x in zip(returns.index, returns["equity"], dd, strict=True)
         ]
-        benchmark = _benchmark_equity(settings, run, pd.DatetimeIndex(returns.index))
+        benchmark = benchmark_equity(
+            settings, run.benchmark, run.snapshot, pd.DatetimeIndex(returns.index)
+        )
         last = art["weights"].iloc[-1] if len(art["weights"]) else None
         if last is not None:
             held = last[np.abs(last) > EPS].sort_values(ascending=False)

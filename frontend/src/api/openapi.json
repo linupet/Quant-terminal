@@ -3060,6 +3060,792 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WalkForwardDetailOut": {
+        "description": "En walk-forward med fönster, nyckeltal och kurva.",
+        "properties": {
+          "anchored": {
+            "title": "Anchored",
+            "type": "boolean"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "benchmark_equity": {
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkPointOut"
+            },
+            "title": "Benchmark Equity",
+            "type": "array"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "code_hash": {
+            "title": "Code Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "distinct_params": {
+            "title": "Distinct Params",
+            "type": "integer"
+          },
+          "efficiency": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efficiency"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "engine_hash": {
+            "title": "Engine Hash",
+            "type": "string"
+          },
+          "equity": {
+            "items": {
+              "$ref": "#/components/schemas/WalkForwardPointOut"
+            },
+            "title": "Equity",
+            "type": "array"
+          },
+          "git_commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Git Commit"
+          },
+          "grid": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Grid",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/MetricsOut"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "select_by": {
+            "title": "Select By",
+            "type": "string"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "test_months": {
+            "title": "Test Months",
+            "type": "integer"
+          },
+          "train_months": {
+            "title": "Train Months",
+            "type": "integer"
+          },
+          "train_sharpe_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Sharpe Mean"
+          },
+          "universe": {
+            "title": "Universe",
+            "type": "string"
+          },
+          "variants_tested_total": {
+            "title": "Variants Tested Total",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "window_results": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "title": "Window Results",
+            "type": "array"
+          },
+          "windows": {
+            "title": "Windows",
+            "type": "integer"
+          },
+          "workers": {
+            "title": "Workers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "strategy",
+          "snapshot",
+          "windows",
+          "train_months",
+          "test_months",
+          "anchored",
+          "select_by",
+          "sharpe",
+          "cagr",
+          "efficiency",
+          "distinct_params",
+          "warnings",
+          "grid",
+          "universe",
+          "start",
+          "end",
+          "benchmark",
+          "train_sharpe_mean",
+          "metrics",
+          "window_results",
+          "equity",
+          "benchmark_equity",
+          "seconds",
+          "workers",
+          "variants_tested_total",
+          "code_hash",
+          "engine_hash",
+          "git_commit"
+        ],
+        "title": "WalkForwardDetailOut",
+        "type": "object"
+      },
+      "WalkForwardJobOut": {
+        "description": "En walk-forward som körs eller har körts.",
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "walkforward_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walkforward Id"
+          }
+        },
+        "required": [
+          "id",
+          "strategy",
+          "status",
+          "done",
+          "total",
+          "started_at",
+          "finished_at",
+          "walkforward_id",
+          "error"
+        ],
+        "title": "WalkForwardJobOut",
+        "type": "object"
+      },
+      "WalkForwardPointOut": {
+        "description": "En dag på kurvan utanför urvalet.",
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "drawdown": {
+            "title": "Drawdown",
+            "type": "number"
+          },
+          "equity": {
+            "title": "Equity",
+            "type": "number"
+          },
+          "window": {
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "equity",
+          "drawdown",
+          "window"
+        ],
+        "title": "WalkForwardPointOut",
+        "type": "object"
+      },
+      "WalkForwardRequest": {
+        "description": "Ett rutnät som i svepen, plus fönstren.",
+        "properties": {
+          "allow_short": {
+            "default": false,
+            "title": "Allow Short",
+            "type": "boolean"
+          },
+          "anchored": {
+            "default": false,
+            "description": "Växande träning från start",
+            "title": "Anchored",
+            "type": "boolean"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z][A-Z0-9]{0,5}([.-][A-Z0-9]{1,2})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "SMH",
+            "title": "Benchmark"
+          },
+          "commission_bps": {
+            "default": 1.0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Commission Bps",
+            "type": "number"
+          },
+          "delay_days": {
+            "default": 1,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Delay Days",
+            "type": "integer"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "grid": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "examples": [
+              {
+                "lookback": [
+                  126,
+                  189,
+                  252
+                ],
+                "top_n": [
+                  3,
+                  5,
+                  8
+                ]
+              }
+            ],
+            "minProperties": 1,
+            "title": "Grid",
+            "type": "object"
+          },
+          "max_gross": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Max Gross",
+            "type": "number"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "select_by": {
+            "default": "sharpe",
+            "description": "Ett av sharpe, sortino, cagr, calmar, total_return, max_drawdown",
+            "title": "Select By",
+            "type": "string"
+          },
+          "slippage_bps": {
+            "default": 5.0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "type": "number"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "strategy": {
+            "examples": [
+              "momentum"
+            ],
+            "pattern": "^[a-z][a-z0-9_]{1,63}$",
+            "title": "Strategy",
+            "type": "string"
+          },
+          "test_months": {
+            "default": 12,
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Test Months",
+            "type": "integer"
+          },
+          "train_months": {
+            "default": 36,
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Train Months",
+            "type": "integer"
+          },
+          "universe": {
+            "default": "us_semiconductors",
+            "pattern": "^[a-z][a-z0-9_]{1,63}$",
+            "title": "Universe",
+            "type": "string"
+          },
+          "workers": {
+            "anyOf": [
+              {
+                "maximum": 64.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workers"
+          }
+        },
+        "required": [
+          "strategy",
+          "grid"
+        ],
+        "title": "WalkForwardRequest",
+        "type": "object"
+      },
+      "WalkForwardSummaryOut": {
+        "description": "En walk-forward i listan.",
+        "properties": {
+          "anchored": {
+            "title": "Anchored",
+            "type": "boolean"
+          },
+          "cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cagr"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "distinct_params": {
+            "title": "Distinct Params",
+            "type": "integer"
+          },
+          "efficiency": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efficiency"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "select_by": {
+            "title": "Select By",
+            "type": "string"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "test_months": {
+            "title": "Test Months",
+            "type": "integer"
+          },
+          "train_months": {
+            "title": "Train Months",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "windows": {
+            "title": "Windows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "strategy",
+          "snapshot",
+          "windows",
+          "train_months",
+          "test_months",
+          "anchored",
+          "select_by",
+          "sharpe",
+          "cagr",
+          "efficiency",
+          "distinct_params",
+          "warnings"
+        ],
+        "title": "WalkForwardSummaryOut",
+        "type": "object"
+      },
+      "WindowOut": {
+        "description": "Ett fönster: träning, test, vald variant och utfall.",
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "test_days": {
+            "title": "Test Days",
+            "type": "integer"
+          },
+          "test_end": {
+            "title": "Test End",
+            "type": "string"
+          },
+          "test_max_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Max Drawdown"
+          },
+          "test_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Sharpe"
+          },
+          "test_start": {
+            "title": "Test Start",
+            "type": "string"
+          },
+          "test_total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Total Return"
+          },
+          "train_cagr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Cagr"
+          },
+          "train_end": {
+            "title": "Train End",
+            "type": "string"
+          },
+          "train_sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Train Sharpe"
+          },
+          "train_start": {
+            "title": "Train Start",
+            "type": "string"
+          },
+          "variants": {
+            "title": "Variants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "train_start",
+          "train_end",
+          "test_start",
+          "test_end",
+          "params",
+          "variants",
+          "failed",
+          "train_sharpe",
+          "train_cagr",
+          "test_sharpe",
+          "test_total_return",
+          "test_max_drawdown",
+          "test_days"
+        ],
+        "title": "WindowOut",
+        "type": "object"
       }
     }
   },
@@ -3865,6 +4651,201 @@
         "summary": "Sweep Detail",
         "tags": [
           "svep"
+        ]
+      }
+    },
+    "/api/walkforwards": {
+      "get": {
+        "description": "Sparade walk-forward-analyser, nyast först.",
+        "operationId": "walkforwards_api_walkforwards_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "strategy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z][a-z0-9_]{1,63}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Strategy"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WalkForwardSummaryOut"
+                  },
+                  "title": "Response Walkforwards Api Walkforwards Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Walkforwards",
+        "tags": [
+          "walk-forward"
+        ]
+      },
+      "post": {
+        "description": "Startar en walk-forward i bakgrunden. Förloppet följs över WebSocket eller med GET.",
+        "operationId": "start_walkforward_api_walkforwards_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkForwardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkForwardJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Walkforward",
+        "tags": [
+          "walk-forward"
+        ]
+      }
+    },
+    "/api/walkforwards/jobs/{job_id}": {
+      "get": {
+        "description": "Ett walk-forward-jobbs status och förlopp.",
+        "operationId": "walkforward_job_api_walkforwards_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkForwardJobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Walkforward Job",
+        "tags": [
+          "walk-forward"
+        ]
+      }
+    },
+    "/api/walkforwards/{wf_id}": {
+      "get": {
+        "description": "En walk-forward med alla fönster, nyckeltal utanför urvalet och kurvan.",
+        "operationId": "walkforward_detail_api_walkforwards__wf_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wf_id",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+              "title": "Wf Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkForwardDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Walkforward Detail",
+        "tags": [
+          "walk-forward"
         ]
       }
     },

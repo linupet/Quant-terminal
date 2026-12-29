@@ -14,12 +14,13 @@ from quant_terminal.backtest.engine import Costs, EngineConfig
 from quant_terminal.backtest.metrics import benchmark_returns
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
 from quant_terminal.backtest.report import Report, build_report
-from quant_terminal.backtest.runner import RunSpec, config_from_dict
+from quant_terminal.backtest.runner import RunSpec, code_hash, config_from_dict, engine_hash
 from quant_terminal.backtest.stats import SharpeSignificance, sharpe_significance
-from quant_terminal.backtest.strategy import Strategy, StrategyError
+from quant_terminal.backtest.strategy import Strategy, StrategyError, get_strategy
 from quant_terminal.backtest.validation import ValidationPolicy
+from quant_terminal.backtest.walkforward import WalkForwardConfig, run_walkforward
 from quant_terminal.data.lake import DataLake, LakeError
-from quant_terminal.db.models import Run
+from quant_terminal.db.models import Run, WalkForward
 from quant_terminal.db.session import current_revision, head_revision, make_engine
 from quant_terminal.settings import Settings
 from quant_terminal.universe import UniverseError
@@ -83,6 +84,55 @@ def run_report(registry: RunRegistry, run: Run, lake: DataLake | None) -> Report
     report = build_report(artifacts, cost_rate=rate, close=close, benchmark=bench)
     significance = run_significance(registry, run, artifacts["returns"]["returns"])
     return replace(report, significance=significance)
+
+
+def walkforward_spec(wf: WalkForward) -> RunSpec:
+    """Specifikationen som en sparad walk-forward gjordes med (utan parametrar)."""
+    return RunSpec(
+        strategy=wf.strategy,
+        universe=wf.universe,
+        snapshot=wf.snapshot,
+        start=wf.start,
+        end=wf.end,
+        config=config_from_dict(wf.engine_config),
+        benchmark=wf.benchmark,
+    )
+
+
+def reproduce_walkforward(registry: RunRegistry, wf_id: str, lake: DataLake) -> tuple[bool, str]:
+    """Kör om en walk-forward med samma data och inställningar och jämför kurvan."""
+    wf = registry.get_walkforward(wf_id)
+    spec = walkforward_spec(wf)
+    data = load_data(spec, lake)
+    result = run_walkforward(
+        wf.strategy,
+        wf.grid,
+        data,
+        WalkForwardConfig(
+            train_months=wf.train_months,
+            test_months=wf.test_months,
+            anchored=wf.anchored,
+            select_by=wf.select_by,
+        ),
+        config=spec.config,
+        benchmark=spec.benchmark,
+        start=spec.start,
+        end=spec.end,
+    )
+    original = registry.walkforward_returns(wf_id)
+    same_choice = [w.params for w in result.windows] == [w["params"] for w in wf.windows]
+    same_curve = original.equals(result.returns)
+    strategy_changed = code_hash(get_strategy(wf.strategy)) != wf.code_hash
+    notes = []
+    if strategy_changed:
+        notes.append("strategins kod har ändrats sedan analysen gjordes")
+    if engine_hash() != wf.engine_hash:
+        notes.append("motorns kod har ändrats sedan analysen gjordes")
+    suffix = f" ({'; '.join(notes)})" if notes else ""
+    if same_choice and same_curve:
+        return True, f"Identisk: samma val i alla fönster och samma kurva{suffix}."
+    what = "valen av variant skiljer sig" if not same_choice else "kurvan skiljer sig"
+    return False, f"Skiljer sig: {what}{suffix}."
 
 
 def validation_policy(settings: Settings) -> ValidationPolicy:

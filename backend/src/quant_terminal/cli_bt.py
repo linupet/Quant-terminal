@@ -7,6 +7,7 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, datetime
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from quant_terminal.backtest.lookahead import check_no_lookahead
@@ -20,13 +21,16 @@ from quant_terminal.backtest.service import (
     open_lake,
     open_registry,
     parse_params,
+    reproduce_walkforward,
     run_report,
     run_significance,
     validation_policy,
 )
-from quant_terminal.backtest.strategy import get_strategy, list_strategies
-from quant_terminal.backtest.sweep import SweepError, parse_grid, run_sweep
+from quant_terminal.backtest.strategy import ParamValue, get_strategy, list_strategies
+from quant_terminal.backtest.sweep import SweepError, expand_grid, parse_grid, run_sweep
 from quant_terminal.backtest.validation import apply_holdout
+from quant_terminal.backtest.walkforward import SELECT_BY, WalkForwardConfig, run_walkforward
+from quant_terminal.db.models import WalkForward
 from quant_terminal.settings import Settings, get_settings
 
 
@@ -297,9 +301,8 @@ def _reproduce(args: argparse.Namespace) -> int:
         return 0 if report.identical else 1
 
 
-def _sweep(args: argparse.Namespace) -> int:
-    """Kör ett parametersvep och sparar det."""
-    settings = get_settings()
+def _grid_from_args(args: argparse.Namespace) -> dict[str, list[ParamValue]]:
+    """Rutnätet från --grid, med --param som fasta värden."""
     strategy = get_strategy(args.strategy)
     if not args.grid:
         msg = "ange minst en parameter att svepa, till exempel --grid top_n=3,5,8"
@@ -312,6 +315,14 @@ def _sweep(args: argparse.Namespace) -> int:
         raise SweepError(msg)
     for name, value in fixed.items():
         grid[name] = [strategy.resolve_params({name: value})[name]]
+    return grid
+
+
+def _sweep(args: argparse.Namespace) -> int:
+    """Kör ett parametersvep och sparar det."""
+    settings = get_settings()
+    strategy = get_strategy(args.strategy)
+    grid = _grid_from_args(args)
     spec = _spec_from_args(args)
     lake = open_lake(settings)
     with _registry(settings) as registry:
@@ -352,6 +363,112 @@ def _sweep(args: argparse.Namespace) -> int:
         return 0
 
 
+def _params_text(params: dict[str, Any], grid: dict[str, Any]) -> str:
+    """Bara parametrarna som varierar i rutnätet, så att tabellen blir läsbar."""
+    varying = [k for k, v in grid.items() if len(v) > 1] or list(params)
+    return " ".join(f"{k}={params[k]}" for k in varying if k in params)
+
+
+def _print_walkforward(wf: WalkForward) -> None:
+    kind = "växande" if wf.anchored else "rullande"
+    print(
+        f"Walk-forward {wf.id}: {wf.strategy} på {wf.snapshot}, {kind} fönster, "
+        f"{wf.train_months} mån träning och {wf.test_months} mån test, val på {wf.select_by}"
+    )
+    print(
+        f"{'#':>2}  {'Träning':<23}  {'Test':<23}  {'Vald variant':<28} "
+        f"{'Sharpe in':>9} {'Sharpe ut':>9} {'Avk ut':>8}"
+    )
+    for w in wf.windows:
+        test = w["test"]
+        print(
+            f"{w['index'] + 1:>2}  {w['train_start']} - {w['train_end']}  "
+            f"{w['test_start']} - {w['test_end']}  "
+            f"{_params_text(w['params'], wf.grid)[:28]:<28} "
+            f"{format_value('sharpe', w['train']['sharpe']):>9} "
+            f"{format_value('sharpe', test.get('sharpe')):>9} "
+            f"{format_value('total_return', test.get('total_return')):>8}"
+        )
+    print()
+    print("Utanför urvalet (testperioderna ihopsatta):")
+    for line in format_metrics(wf.metrics):
+        print(line)
+    eff = "-" if wf.efficiency is None else f"{wf.efficiency:.2f}"
+    train = format_value("sharpe", wf.train_sharpe_mean)
+    print(f"Sharpe i träningen, snitt: {train}. Effektivitet (ut / in): {eff}.")
+    print(f"Olika valda varianter: {wf.distinct_params} av {len(wf.windows)} fönster.")
+    for warning in wf.warnings:
+        print(f"Varning: {warning}")
+
+
+def _wf_run(args: argparse.Namespace) -> int:
+    """Kör en walk-forward-analys och sparar den."""
+    settings = get_settings()
+    grid = _grid_from_args(args)
+    wf_settings = WalkForwardConfig(
+        train_months=args.train_months,
+        test_months=args.test_months,
+        anchored=args.anchored,
+        select_by=args.by,
+    )
+    spec = _spec_from_args(args)  # slutar före testperioden (#71)
+    lake = open_lake(settings)
+    with _registry(settings) as registry:
+        data = load_data(spec, lake)
+        count = len(expand_grid(grid))
+        print(f"Walk-forward: {count} varianter per fönster, {data.snapshot} …", flush=True)
+        result = run_walkforward(
+            spec.strategy,
+            grid,
+            data,
+            wf_settings,
+            config=spec.config,
+            benchmark=spec.benchmark,
+            start=spec.start,
+            end=spec.end,
+            workers=args.workers,
+        )
+        record = registry.record_walkforward(
+            result, universe=spec.universe, start=spec.start, end=spec.end
+        )
+        print(f"Klart på {result.seconds:.1f} s.")
+        _print_walkforward(record)
+        print(f"Visa igen: qt bt wf show {record.id}")
+    return 0
+
+
+def _wf_list(args: argparse.Namespace) -> int:
+    """Listar sparade walk-forward-analyser."""
+    with _registry() as registry:
+        found = registry.list_walkforwards(strategy=args.strategy, limit=args.limit)
+    if not found:
+        print("Inga walk-forward-analyser än. Kör till exempel: qt bt wf run momentum --grid ...")
+        return 0
+    print(f"{'Id':<24} {'Tid':<16} {'Strategi':<15} {'Fönster':>7} {'Sharpe ut':>9} {'Effekt':>7}")
+    for wf in found:
+        eff = "-" if wf.efficiency is None else f"{wf.efficiency:.2f}"
+        print(
+            f"{wf.id:<24} {_local(wf.created_at):<16} {wf.strategy:<15} {len(wf.windows):>7} "
+            f"{format_value('sharpe', wf.metrics.get('sharpe')):>9} {eff:>7}"
+        )
+    return 0
+
+
+def _wf_show(args: argparse.Namespace) -> int:
+    with _registry() as registry:
+        _print_walkforward(registry.get_walkforward(args.id))
+    return 0
+
+
+def _wf_reproduce(args: argparse.Namespace) -> int:
+    """Kör om en walk-forward och jämför kurvan byte för byte."""
+    settings = get_settings()
+    with _registry(settings) as registry:
+        same, message = reproduce_walkforward(registry, args.id, open_lake(settings))
+    print(message)
+    return 0 if same else 1
+
+
 def _lookahead(args: argparse.Namespace) -> int:
     """Kontrollerar att strategin inte tittar framåt, på riktig data."""
     settings = get_settings()
@@ -380,6 +497,37 @@ def _add_spec_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--allow-short", action="store_true", help="tillåt negativa vikter")
     p.add_argument("--benchmark", default="SMH", help="referens för beta och alfa")
     p.add_argument("--no-benchmark", action="store_true", help="räkna inte mot någon referens")
+
+
+def _add_wf_parser(bsub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """`qt bt wf run|list|show|reproduce`."""
+    wf = bsub.add_parser("wf", help="walk-forward: välj i träningen, pröva på data utanför")
+    wsub = wf.add_subparsers(dest="wf_action", required=True)
+    wrun = wsub.add_parser("run", help="kör en walk-forward-analys och spara den")
+    _add_spec_arguments(wrun)
+    wrun.add_argument(
+        "--grid", action="append", default=[], metavar="NAMN=VÄRDEN", help="som i qt bt sweep"
+    )
+    wrun.add_argument("--train-months", type=int, default=36, help="träningens längd (månader)")
+    wrun.add_argument("--test-months", type=int, default=12, help="testets längd (månader)")
+    wrun.add_argument(
+        "--anchored", action="store_true", help="växande träning från start i stället för rullande"
+    )
+    wrun.add_argument(
+        "--by", default="sharpe", choices=SELECT_BY, help="nyckeltal att välja variant på"
+    )
+    wrun.add_argument("--workers", type=int, help="antal processer (standard: alla kärnor)")
+    wrun.set_defaults(func=_wf_run)
+    wlist = wsub.add_parser("list", help="lista sparade walk-forward-analyser")
+    wlist.add_argument("--strategy")
+    wlist.add_argument("--limit", type=int, default=20)
+    wlist.set_defaults(func=_wf_list)
+    wshow = wsub.add_parser("show", help="visa en walk-forward-analys")
+    wshow.add_argument("id")
+    wshow.set_defaults(func=_wf_show)
+    wrep = wsub.add_parser("reproduce", help="kör om och jämför byte för byte")
+    wrep.add_argument("id")
+    wrep.set_defaults(func=_wf_reproduce)
 
 
 def add_bt_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -436,6 +584,8 @@ def add_bt_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
     sweep.add_argument("--top", type=int, default=10, help="antal varianter att visa")
     sweep.add_argument("--by", default="sharpe", help="nyckeltal att sortera på")
     sweep.set_defaults(func=_sweep)
+
+    _add_wf_parser(bsub)
 
     look = bsub.add_parser("lookahead", help="kontrollera att strategin inte tittar framåt")
     _add_spec_arguments(look)

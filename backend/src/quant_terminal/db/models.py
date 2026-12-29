@@ -149,3 +149,37 @@ class Sweep(Base):
     best: Mapped[dict[str, Any] | None] = mapped_column(Json)
     warnings: Mapped[list[str]] = mapped_column(Json, default=list)
     results_sha256: Mapped[str] = mapped_column(String(64))
+
+
+class WalkForward(Base):
+    """En walk-forward-analys (#72). Kurvan ligger i `data/runs/walkforwards/<id>/`."""
+
+    __tablename__ = "walkforwards"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), index=True)
+    strategy: Mapped[str] = mapped_column(String(64), index=True)
+    grid: Mapped[dict[str, Any]] = mapped_column(Json)
+    universe: Mapped[str] = mapped_column(String(64))
+    snapshot: Mapped[str] = mapped_column(String(64))
+    start: Mapped[date | None] = mapped_column(Date)
+    end: Mapped[date | None] = mapped_column(Date)
+    engine_config: Mapped[dict[str, Any]] = mapped_column(Json)
+    benchmark: Mapped[str | None] = mapped_column(String(16))
+    train_months: Mapped[int] = mapped_column(Integer)
+    test_months: Mapped[int] = mapped_column(Integer)
+    anchored: Mapped[bool] = mapped_column(Boolean)
+    select_by: Mapped[str] = mapped_column(String(32))
+    windows: Mapped[list[dict[str, Any]]] = mapped_column(Json)
+    metrics: Mapped[dict[str, Any]] = mapped_column(Json)
+    train_sharpe_mean: Mapped[float | None] = mapped_column(Float)
+    efficiency: Mapped[float | None] = mapped_column(Float)
+    distinct_params: Mapped[int] = mapped_column(Integer)
+    seconds: Mapped[float] = mapped_column(Float)
+    workers: Mapped[int] = mapped_column(Integer)
+    git_commit: Mapped[str | None] = mapped_column(String(64))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    engine_hash: Mapped[str] = mapped_column(String(64))
+    variants_tested_total: Mapped[int] = mapped_column(Integer)
+    warnings: Mapped[list[str]] = mapped_column(Json, default=list)
+    results_sha256: Mapped[str] = mapped_column(String(64))
