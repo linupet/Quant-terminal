@@ -13,7 +13,7 @@ import sys
 import threading
 from datetime import date, datetime
 from pathlib import Path as Path_
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -97,6 +97,12 @@ class RunRequest(BaseModel):
     holdout: bool = Field(
         default=False,
         description="Ta med den avskilda testperioden. Registreras som en titt.",
+    )
+    engine: Literal["vectorized", "nautilus"] = Field(
+        default="vectorized", description="Motor: den vektoriserade eller NautilusTrader"
+    )
+    capital: float | None = Field(
+        default=None, gt=0, le=1e12, description="Startkapital i USD för NautilusTrader"
     )
 
 
@@ -182,6 +188,8 @@ class RunDetailOut(RunSummaryOut):
     end: str | None
     warmup: bool = Field(description="Signalerna fick använda data före start")
     holdout: bool = Field(description="Körningen använde den avskilda testperioden")
+    engine: str = Field(description="vectorized eller nautilus")
+    capital: float | None = Field(description="Startkapital i USD (bara NautilusTrader)")
     benchmark: str | None
     engine_config: EngineConfigOut
     git_commit: str | None
@@ -309,6 +317,8 @@ def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut
         end=str(run.end) if run.end else None,
         warmup=run.warmup,
         holdout=run.holdout,
+        engine=run.engine,
+        capital=run.capital,
         benchmark=run.benchmark,
         engine_config=EngineConfigOut(**run.engine_config),
         git_commit=run.git_commit,
@@ -484,6 +494,8 @@ def create_run(request: Request, body: RunRequest) -> RunDetailOut:
             max_gross=body.max_gross,
             allow_short=body.allow_short,
             benchmark=body.benchmark,
+            engine=body.engine,
+            capital=body.capital,
         )
         get_strategy(spec.strategy).resolve_params(spec.params)
         policy = validation_policy(settings)

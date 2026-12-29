@@ -57,6 +57,12 @@ jobs:
       - name: make setup
         run: make setup
 
+      # NautilusTrader har hjul för Linux och macOS 26. På Linux körs dess tester och
+      # licenskontroll; på macOS hoppas testerna över, som för den som saknar paketet.
+      - name: NautilusTrader (#73)
+        if: runner.os == 'Linux'
+        run: make setup-nautilus
+
       - name: make check
         run: make check
 
@@ -214,6 +220,9 @@ jobs:
 
       - name: Backend körs som icke-root
         run: test "$(docker compose exec -T backend id -u)" = "10001"
+
+      - name: NautilusTrader finns i avbilden (#73)
+        run: docker compose exec -T backend python -c "import nautilus_trader; print(nautilus_trader.__version__)"
 
       - name: Compose vägrar starta utan lösenord
         env:

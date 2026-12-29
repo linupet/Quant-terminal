@@ -27,12 +27,21 @@ import pyarrow.parquet as pq
 from quant_terminal.backtest import data as data_module
 from quant_terminal.backtest import engine as engine_module
 from quant_terminal.backtest import metrics as metrics_module
+from quant_terminal.backtest import nautilus_engine
 from quant_terminal.backtest.data import MarketData
-from quant_terminal.backtest.engine import BacktestResult, Costs, EngineConfig, run_backtest
+from quant_terminal.backtest.engine import (
+    BacktestError,
+    BacktestResult,
+    Costs,
+    EngineConfig,
+    run_backtest,
+)
 from quant_terminal.backtest.metrics import Metrics, benchmark_returns, compute_metrics
 from quant_terminal.backtest.strategy import ParamValue, Strategy, get_strategy
 
 ARTIFACTS = ("returns.parquet", "weights.parquet", "trades.parquet")
+VECTORIZED = "vectorized"
+ENGINES = (VECTORIZED, nautilus_engine.ENGINE_NAME)
 
 
 @dataclass(frozen=True)
@@ -52,6 +61,9 @@ class RunSpec:
     warmup: bool = True
     # Körningen får använda den avskilda testperioden (#71). Registreras som en titt.
     holdout: bool = False
+    # Motorn: "vectorized" (standard) eller "nautilus" (#73), med startkapital i USD.
+    engine: str = VECTORIZED
+    capital: float | None = None
 
     def resolved(self, strategy: Strategy, snapshot: str) -> RunSpec:
         """Med parametrarna lösta (standardvärden ifyllda) och en bestämd ögonblicksbild."""
@@ -75,6 +87,8 @@ class RunSpec:
             benchmark=self.benchmark,
             warmup=self.warmup,
             holdout=self.holdout,
+            engine=self.engine,
+            capital=self.capital,
         )
 
     @property
@@ -123,9 +137,16 @@ def code_hash(strategy: Strategy) -> str:
     return _source_hash(sys.modules[type(strategy).__module__])
 
 
-def engine_hash() -> str:
-    """Hash av marknadsdata, motor och nyckeltal."""
-    return _source_hash(data_module, engine_module, metrics_module)
+def engine_hash(engine: str = VECTORIZED) -> str:
+    """Hash av marknadsdata, motor och nyckeltal. För NautilusTrader även adaptern och versionen."""
+    if engine == VECTORIZED:
+        return _source_hash(data_module, engine_module, metrics_module)
+    if engine == nautilus_engine.ENGINE_NAME:
+        h = hashlib.sha256(_source_hash(data_module, metrics_module).encode())
+        h.update(nautilus_engine.engine_hash().encode())
+        return h.hexdigest()
+    msg = f"okänd motor {engine!r} (välj {', '.join(ENGINES)})"
+    raise BacktestError(msg)
 
 
 def detect_git_commit(configured: str | None = None) -> str | None:
@@ -173,7 +194,19 @@ def execute(spec: RunSpec, data: MarketData) -> tuple[RunSpec, BacktestResult, M
     strategy = get_strategy(spec.strategy)
     resolved = spec.resolved(strategy, data.snapshot)
     weights = strategy.weights(data, resolved.params)
-    result = run_backtest(data, weights, resolved.config, start=resolved.trading_start)
+    if resolved.engine == nautilus_engine.ENGINE_NAME:
+        result = nautilus_engine.run_nautilus(
+            data,
+            weights,
+            resolved.config,
+            start=resolved.trading_start,
+            capital=resolved.capital or nautilus_engine.DEFAULT_CAPITAL,
+        )
+    elif resolved.engine == VECTORIZED:
+        result = run_backtest(data, weights, resolved.config, start=resolved.trading_start)
+    else:
+        msg = f"okänd motor {resolved.engine!r} (välj {', '.join(ENGINES)})"
+        raise BacktestError(msg)
     bench = None
     if resolved.benchmark and resolved.benchmark in data.close.columns:
         bench = benchmark_returns(data, resolved.benchmark, result.returns.index)

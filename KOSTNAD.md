@@ -89,6 +89,7 @@ Direkta beroenden. Indirekta beroenden kontrolleras automatiskt av `make license
 | sqlalchemy | MIT | Databaslager för körregistret | #41 |
 | alembic | MIT | Migreringar av databasen (drar in mako, MIT, och markupsafe, BSD-3-Clause) | #41 |
 | psycopg, psycopg-binary | LGPL-3.0-only (biblioteksberoende, oförändrat). Binärhjulet innehåller libpq (PostgreSQL License). | Drivrutin mot Postgres | #41 |
+| nautilus_trader (valfritt, `--extra nautilus`) | LGPL-3.0-or-later (biblioteksberoende, oförändrat). Drar in fsspec och msgspec (BSD-3-Clause), portion (LGPL-3.0), sortedcontainers (Apache-2.0) och tqdm (MPL-2.0 och MIT), och låser uvloop till 0.22. | Andra motorn för jämförelse (#73). Körs helt lokalt, utan konto eller nätverk. Hjulet är cirka 190 MB och gör Docker-avbilden större. Finns för Linux och macOS 26 och senare, så det installeras i Docker och CI på Linux. | #73 |
 | yfinance | Apache-2.0 | Kontrollkälla för priser (Yahoo). Drar in pandas, numpy, curl_cffi, peewee m.fl. Peewee har override (MIT enligt LICENSE-filen). | #9 |
 
 ### Frontend (Node)

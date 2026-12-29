@@ -22,6 +22,11 @@ dependencies = [
 [project.scripts]
 qt = "quant_terminal.cli:main"
 
+[project.optional-dependencies]
+nautilus = [
+    "nautilus-trader>=1.231,<2",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -49,8 +54,8 @@ packages = ["quant_terminal"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-# yfinance, pandas, pyarrow och exchange_calendars saknar typinformation. Gränssnitten kapslas in i data/.
-module = ["yfinance", "yfinance.*", "pandas", "pandas.*", "pyarrow", "pyarrow.*", "exchange_calendars", "exchange_calendars.*"]
+# yfinance, pandas, pyarrow, exchange_calendars och nautilus_trader (valfritt) saknar typinformation. Gränssnitten kapslas in i data/.
+module = ["yfinance", "yfinance.*", "pandas", "pandas.*", "pyarrow", "pyarrow.*", "exchange_calendars", "exchange_calendars.*", "nautilus_trader", "nautilus_trader.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

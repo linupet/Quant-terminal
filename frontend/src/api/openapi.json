@@ -1517,6 +1517,18 @@
             ],
             "title": "Cagr"
           },
+          "capital": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Startkapital i USD (bara NautilusTrader)",
+            "title": "Capital"
+          },
           "code_hash": {
             "title": "Code Hash",
             "type": "string"
@@ -1535,6 +1547,11 @@
               }
             ],
             "title": "End"
+          },
+          "engine": {
+            "description": "vectorized eller nautilus",
+            "title": "Engine",
+            "type": "string"
           },
           "engine_config": {
             "$ref": "#/components/schemas/EngineConfigOut"
@@ -1735,6 +1752,8 @@
           "end",
           "warmup",
           "holdout",
+          "engine",
+          "capital",
           "benchmark",
           "engine_config",
           "git_commit",
@@ -1771,6 +1790,20 @@
             "default": "SMH",
             "title": "Benchmark"
           },
+          "capital": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Startkapital i USD för NautilusTrader",
+            "title": "Capital"
+          },
           "commission_bps": {
             "default": 1.0,
             "maximum": 1000.0,
@@ -1796,6 +1829,16 @@
               }
             ],
             "title": "End"
+          },
+          "engine": {
+            "default": "vectorized",
+            "description": "Motor: den vektoriserade eller NautilusTrader",
+            "enum": [
+              "vectorized",
+              "nautilus"
+            ],
+            "title": "Engine",
+            "type": "string"
           },
           "holdout": {
             "default": false,

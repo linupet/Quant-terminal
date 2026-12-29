@@ -10,11 +10,19 @@ from typing import Any
 
 import pandas as pd
 
+from quant_terminal.backtest import nautilus_engine
 from quant_terminal.backtest.engine import Costs, EngineConfig
 from quant_terminal.backtest.metrics import benchmark_returns
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
 from quant_terminal.backtest.report import Report, build_report
-from quant_terminal.backtest.runner import RunSpec, code_hash, config_from_dict, engine_hash
+from quant_terminal.backtest.runner import (
+    ENGINES,
+    VECTORIZED,
+    RunSpec,
+    code_hash,
+    config_from_dict,
+    engine_hash,
+)
 from quant_terminal.backtest.stats import SharpeSignificance, sharpe_significance
 from quant_terminal.backtest.strategy import Strategy, StrategyError, get_strategy
 from quant_terminal.backtest.validation import ValidationPolicy
@@ -177,11 +185,21 @@ def build_spec(
     max_gross: float = 1.0,
     allow_short: bool = False,
     benchmark: str | None = "SMH",
+    engine: str = VECTORIZED,
+    capital: float | None = None,
 ) -> RunSpec:
     """Specifikation med motorinställningar. Ogiltiga värden ger begripliga fel."""
     if start and end and start > end:
         msg = "start måste vara före eller lika med end"
         raise StrategyError(msg)
+    if engine not in ENGINES:
+        msg = f"okänd motor {engine!r} (välj {', '.join(ENGINES)})"
+        raise StrategyError(msg)
+    if capital is not None and engine != nautilus_engine.ENGINE_NAME:
+        msg = "startkapital gäller bara NautilusTrader (--engine nautilus)"
+        raise StrategyError(msg)
+    if engine == nautilus_engine.ENGINE_NAME:
+        capital = capital or nautilus_engine.DEFAULT_CAPITAL
     config = EngineConfig(
         delay_days=delay_days,
         costs=Costs(commission_bps, slippage_bps),
@@ -197,6 +215,8 @@ def build_spec(
         end=end,
         config=config,
         benchmark=benchmark,
+        engine=engine,
+        capital=capital,
     )
 
 

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from quant_terminal.backtest.lookahead import check_no_lookahead
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
-from quant_terminal.backtest.runner import RunSpec
+from quant_terminal.backtest.runner import ENGINES, RunSpec
 from quant_terminal.backtest.service import (
     build_spec,
     format_metrics,
@@ -71,7 +71,17 @@ def _raw_spec(args: argparse.Namespace) -> RunSpec:
         max_gross=args.max_gross,
         allow_short=args.allow_short,
         benchmark=None if args.no_benchmark else args.benchmark,
+        engine=getattr(args, "engine", "vectorized"),
+        capital=getattr(args, "capital", None),
     )
+
+
+def _engine_label(run: Any) -> str:
+    """Motorn i ord, med startkapital för NautilusTrader."""
+    if run.engine == "nautilus":
+        capital = f"{run.capital:,.0f}".replace(",", " ") if run.capital else "-"
+        return f"NautilusTrader, hela aktier, startkapital {capital} USD"
+    return "vektoriserad"
 
 
 def _strategies(args: argparse.Namespace) -> int:
@@ -103,7 +113,8 @@ def _run(args: argparse.Namespace) -> int:
     with _registry(settings) as registry:
         data = load_data(spec, lake)
         outcome = registry.run(spec, data, holdout_start=policy.holdout_start)
-        print(f"Körning {outcome.run_id}: {spec.strategy} på {data.snapshot}")
+        engine = "" if spec.engine == "vectorized" else f" i {_engine_label(outcome.spec)}"
+        print(f"Körning {outcome.run_id}: {spec.strategy} på {data.snapshot}{engine}")
         if spec.holdout:
             print(f"Testperioden (från {policy.holdout_start}) ingår. Tittan har registrerats.")
         elif policy.holdout_start is not None:
@@ -162,11 +173,12 @@ def _show(args: argparse.Namespace) -> int:
             )
             print(f"            ({note})")
         print(
-            f"Motor:      handel {c['delay_days']} dag efter signal, "
+            f"Handel:     {c['delay_days']} dag efter signal, "
             + f"courtage {c['commission_bps']:g} bp, slippage {c['slippage_bps']:g} bp, "
             + f"max exponering {c['max_gross']:g}, "
             + f"blankning {'ja' if c['allow_short'] else 'nej'}"
         )
+        print(f"Motor:      {_engine_label(run)}")
         print(
             f"Kod:        git {run.git_commit or 'okänd'}, "
             + f"strategi {run.code_hash[:12]}, motor {run.engine_hash[:12]}"
@@ -541,6 +553,15 @@ def add_bt_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
 
     run = bsub.add_parser("run", help="kör en backtest och spara den")
     _add_spec_arguments(run)
+    run.add_argument(
+        "--engine",
+        choices=ENGINES,
+        default="vectorized",
+        help="motor: den vektoriserade (standard) eller NautilusTrader med hela aktier",
+    )
+    run.add_argument(
+        "--capital", type=float, help="startkapital i USD för NautilusTrader (standard 1 000 000)"
+    )
     run.add_argument(
         "--holdout",
         action="store_true",
