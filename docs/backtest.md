@@ -58,6 +58,29 @@ En ny strategi skrivs som en klass i `backend/src/quant_terminal/backtest/strate
 
 Ett nyckeltal som inte går att räkna, till exempel Sharpe för en serie helt utan variation, visas som `-` och förklaras under tabellen.
 
+## Andra motorn: NautilusTrader
+
+```sh
+docker compose exec backend qt bt run momentum --engine nautilus
+docker compose exec backend qt bt run momentum --engine nautilus --capital 250000
+```
+
+Samma strategi och samma målvikter körs i [NautilusTrader](https://nautilustrader.io) (LGPL-3.0, gratis), en händelsestyrd motor. Skillnaderna mot den vektoriserade motorn:
+
+| | Vektoriserad | NautilusTrader |
+|---|---|---|
+| Aktier | Bråkdelar | Hela aktier |
+| Kassa | Får räcka exakt | Får aldrig bli negativ. Avgifterna för dagens alla affärer räknas in innan köpen storleksbestäms. |
+| Kostnader | Andel av handlat värde | Avgift på varje fyllnad, avrundad till cent |
+| Startkapital | Spelar ingen roll | 1 000 000 USD om inget annat anges |
+| Blankning | Negativa vikter | Marginalkonto |
+
+Tidsreglerna är desamma: beslut vid stängning dag *t* handlas till stängningskursen dag *t* + `delay_days`. Försäljningar läggs före köp. Körningen sparas i registret med motorn och startkapitalet, kan köras om med `qt bt reproduce`, och har en egen motorhash (adaptern och Nautilus-versionen).
+
+Om mer än en halv procentenhet i snitt inte blev investerad, till exempel med litet kapital och dyra aktier, varnar körningen. Om Nautilus skulle avbryta i förtid blir det ett fel, inte ett ofullständigt resultat.
+
+Paketet är ett valfritt beroende. Det finns alltid i Docker-avbilden. Lokalt installeras det med `make setup-nautilus` (Linux, eller macOS 26 och senare).
+
 ## Resultatrapport
 
 ```sh

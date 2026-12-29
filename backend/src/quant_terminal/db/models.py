@@ -79,6 +79,9 @@ class Run(Base):
     warmup: Mapped[bool] = mapped_column(Boolean, server_default=false())
     # Körningen använde den avskilda testperioden (#71). False för äldre körningar.
     holdout: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    # Motorn (#73): "vectorized" eller "nautilus", med startkapital för den senare.
+    engine: Mapped[str] = mapped_column(String(16), server_default="vectorized")
+    capital: Mapped[float | None] = mapped_column(Float)
 
     git_commit: Mapped[str | None] = mapped_column(String(64))
     code_hash: Mapped[str] = mapped_column(String(64))

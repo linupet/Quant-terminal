@@ -80,6 +80,8 @@ def spec_from_run(run: Run) -> RunSpec:
         benchmark=run.benchmark,
         warmup=run.warmup,
         holdout=run.holdout,
+        engine=run.engine,
+        capital=run.capital,
     )
 
 
@@ -133,9 +135,11 @@ class RunRegistry:
             benchmark=spec.benchmark,
             warmup=spec.warmup,
             holdout=spec.holdout,
+            engine=resolved.engine,
+            capital=resolved.capital,
             git_commit=detect_git_commit(self.git_commit),
             code_hash=code_hash(strategy),
-            engine_hash=engine_hash(),
+            engine_hash=engine_hash(resolved.engine),
             warnings=warnings,
             sweep_id=sweep_id,
         )
@@ -499,6 +503,6 @@ class RunRegistry:
             original_sha256=run.artifacts_sha256,
             new_sha256=digest,
             code_changed=code_hash(strategy) != run.code_hash,
-            engine_changed=engine_hash() != run.engine_hash,
+            engine_changed=engine_hash(run.engine) != run.engine_hash,
             differing_files=differing,
         )

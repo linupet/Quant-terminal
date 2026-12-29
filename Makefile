@@ -6,7 +6,7 @@ BACKEND := backend
 FRONTEND := frontend
 UV := uv --project $(BACKEND)
 
-.PHONY: help setup check test fmt backend-check frontend-check dev-backend dev-frontend secrets licenses up down logs ps api-types api-types-check
+.PHONY: help setup setup-nautilus check test fmt backend-check frontend-check dev-backend dev-frontend secrets licenses up down logs ps api-types api-types-check
 
 help: ## Visa alla kommandon
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-16s\033[0m %s\n", $$1, $$2}'
@@ -15,6 +15,9 @@ setup: ## Installera allt för utveckling (backend, frontend, pre-commit)
 	cd $(BACKEND) && uv sync
 	cd $(FRONTEND) && pnpm install --frozen-lockfile
 	$(UV) run pre-commit install
+
+setup-nautilus: ## Installera NautilusTrader lokalt (Linux, eller macOS 26 och senare)
+	cd $(BACKEND) && uv sync --extra nautilus
 
 check: backend-check api-types-check frontend-check secrets licenses ## Kör alla kontroller (samma som CI)
 

@@ -285,7 +285,9 @@ def test_andrad_kod_flaggas(
 ) -> None:
     data = load_data(SPEC, lake, universe_dir)
     outcome = registry.run(SPEC, data)
-    monkeypatch.setattr("quant_terminal.backtest.registry.engine_hash", lambda: "annan")
+    monkeypatch.setattr(
+        "quant_terminal.backtest.registry.engine_hash", lambda _engine="vectorized": "annan"
+    )
     report = registry.reproduce(outcome.run_id, data)
     assert report.engine_changed
     assert "motorns kod har ändrats" in report.format()

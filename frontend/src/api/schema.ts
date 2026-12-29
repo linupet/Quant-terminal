@@ -282,6 +282,10 @@ export type RunDetailOut = {
   warmup: boolean;
   /** Körningen använde den avskilda testperioden */
   holdout: boolean;
+  /** vectorized eller nautilus */
+  engine: string;
+  /** Startkapital i USD (bara NautilusTrader) */
+  capital: number | null;
   benchmark: string | null;
   engine_config: EngineConfigOut;
   git_commit: string | null;
@@ -315,6 +319,10 @@ export type RunRequest = {
   benchmark?: string | null;
   /** Ta med den avskilda testperioden. Registreras som en titt. */
   holdout?: boolean;
+  /** Motor: den vektoriserade eller NautilusTrader */
+  engine?: "vectorized" | "nautilus";
+  /** Startkapital i USD för NautilusTrader */
+  capital?: number | null;
 };
 
 /** En körning i listan. */

@@ -130,6 +130,8 @@ function detail(id: string, over: Partial<RunDetailOut> = {}): RunDetailOut {
     end: null,
     warmup: true,
     holdout: false,
+    engine: 'vectorized',
+    capital: null,
     benchmark: 'SMH',
     engine_config: {
       delay_days: 1,

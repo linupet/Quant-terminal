@@ -9,9 +9,10 @@ ENV UV_COMPILE_BYTECODE=1 \
 WORKDIR /app
 # Beroenden först, så att lagret cachas när bara koden ändras.
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --frozen --no-dev --no-install-project
+# NautilusTrader (#73) är valfritt lokalt men ingår alltid i avbilden.
+RUN uv sync --frozen --no-dev --extra nautilus --no-install-project
 COPY src ./src
-RUN uv sync --frozen --no-dev --no-editable
+RUN uv sync --frozen --no-dev --extra nautilus --no-editable
 
 FROM python:3.13-slim
 # Git-commit för körregistret (sätts av `make up`, tomt annars).
