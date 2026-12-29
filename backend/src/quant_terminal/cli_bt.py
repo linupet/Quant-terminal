@@ -15,11 +15,13 @@ from quant_terminal.backtest.runner import RunSpec
 from quant_terminal.backtest.service import (
     build_spec,
     format_metrics,
+    format_significance,
     format_value,
     open_lake,
     open_registry,
     parse_params,
     run_report,
+    run_significance,
 )
 from quant_terminal.backtest.strategy import get_strategy, list_strategies
 from quant_terminal.backtest.sweep import SweepError, parse_grid, run_sweep
@@ -153,6 +155,8 @@ def _show(args: argparse.Namespace) -> int:
         for warning in run.warnings:
             print(f"Varning: {warning}")
         if run.status == "done":
+            for line in format_significance(run_significance(registry, run)):
+                print(line)
             trades = registry.artifacts(run.id)["trades"]
             print(f"Affärer:    {len(trades)} (filer i {registry.artifacts_dir(run.id)})")
         return 0
@@ -215,6 +219,9 @@ def _report(args: argparse.Namespace) -> int:
                 f"  {c.ticker:<6} {c.contribution * 100:8.2f} %  snittvikt "
                 f"{c.average_weight * 100:5.1f} %  {c.days_held} dagar"
             )
+    print()
+    for line in format_significance(report.significance):
+        print(line)
     print()
     print(
         f"{len(report.positions)} positioner, {len(report.rebalances)} ombalanseringar, "

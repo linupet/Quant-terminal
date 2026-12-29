@@ -179,6 +179,41 @@ class RunRegistry:
             stmt = select(func.count()).where(StrategyTrial.strategy == strategy)
             return int(session.scalar(stmt) or 0)
 
+    def trial_sharpes(self, strategy: str) -> list[float]:
+        """Sharpe (årstakt) för varje prövad variant, ur körningar och svep.
+
+        En variant som har körts flera gånger räknas en gång, med det senaste värdet.
+        Används för spridningen mellan varianterna i deflated Sharpe.
+        """
+        by_hash: dict[str, float] = {}
+        with Session(self.engine) as session:
+            sweeps = list(
+                session.scalars(
+                    select(Sweep.id).where(Sweep.strategy == strategy).order_by(Sweep.created_at)
+                )
+            )
+            runs = list(
+                session.execute(
+                    select(Run.params_hash, Run.metrics)
+                    .where(Run.strategy == strategy, Run.status == STATUS_DONE)
+                    .order_by(Run.created_at)
+                )
+            )
+        for sweep_id in sweeps:
+            try:
+                table = self.sweep_results(sweep_id)
+            except RegistryError:
+                continue  # resultatfilen har tagits bort
+            for params, sharpe in zip(table["params"], table["sharpe"], strict=True):
+                value = _num(sharpe)
+                if value is not None:
+                    by_hash[params_hash(strategy, params)] = value
+        for digest, metrics in runs:
+            value = _num((metrics or {}).get("sharpe"))
+            if value is not None:
+                by_hash[digest] = value
+        return list(by_hash.values())
+
     # --- Läsning ---
 
     def get(self, run_id: str) -> Run:

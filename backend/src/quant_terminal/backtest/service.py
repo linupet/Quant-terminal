@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
@@ -14,6 +15,7 @@ from quant_terminal.backtest.metrics import benchmark_returns
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
 from quant_terminal.backtest.report import Report, build_report
 from quant_terminal.backtest.runner import RunSpec, config_from_dict
+from quant_terminal.backtest.stats import SharpeSignificance, sharpe_significance
 from quant_terminal.backtest.strategy import Strategy, StrategyError
 from quant_terminal.data.lake import DataLake, LakeError
 from quant_terminal.db.models import Run
@@ -34,6 +36,25 @@ def open_registry(settings: Settings) -> RunRegistry:
         )
         raise RegistryError(msg)
     return RunRegistry(engine, settings.runs_dir, git_commit=settings.git_commit)
+
+
+def run_significance(
+    registry: RunRegistry, run: Run, returns: pd.Series | None = None
+) -> SharpeSignificance | None:
+    """PSR och deflated Sharpe för en klar körning, med alla prövade varianter av strategin.
+
+    Talet blir strängare med tiden: ju fler varianter som prövas, desto högre är
+    tröskeln som körningens Sharpe jämförs med.
+    """
+    if run.status != "done":
+        return None
+    if returns is None:
+        returns = registry.artifacts(run.id)["returns"]["returns"]
+    return sharpe_significance(
+        returns,
+        trials=registry.variants_tested(run.strategy),
+        trial_sharpes=registry.trial_sharpes(run.strategy),
+    )
 
 
 def run_report(registry: RunRegistry, run: Run, lake: DataLake | None) -> Report:
@@ -58,7 +79,9 @@ def run_report(registry: RunRegistry, run: Run, lake: DataLake | None) -> Report
             if run.benchmark and run.benchmark in data.close.columns:
                 bench = benchmark_returns(data, run.benchmark, index)
     rate = config_from_dict(run.engine_config).costs.rate
-    return build_report(artifacts, cost_rate=rate, close=close, benchmark=bench)
+    report = build_report(artifacts, cost_rate=rate, close=close, benchmark=bench)
+    significance = run_significance(registry, run, artifacts["returns"]["returns"])
+    return replace(report, significance=significance)
 
 
 def open_lake(settings: Settings) -> DataLake:
@@ -177,6 +200,25 @@ def format_value(key: str, value: object) -> str:
     if isinstance(value, int):
         return str(value)
     return f"{value:.2f}"
+
+
+def format_significance(sig: SharpeSignificance | None) -> list[str]:
+    """PSR och deflated Sharpe som rader för terminalen."""
+    if sig is None:
+        return ["Säkerhet:   för kort serie för att bedöma Sharpe (minst 30 dagar)"]
+    years = "-" if sig.min_track_record_years is None else f"{sig.min_track_record_years:.1f} år"
+    lines = [
+        "Säkerhet i Sharpe:",
+        f"  P(Sharpe > 0) (PSR)       {sig.psr * 100:.1f} %",
+        f"  Prövade varianter         {sig.trials}",
+        f"  Högsta Sharpe av tur      {sig.expected_max_sharpe:.2f}",
+        f"  Deflated Sharpe (DSR)     {sig.dsr * 100:.1f} %",
+        f"  Minsta mätperiod          {years}",
+        f"  Skevhet, kurtosis         {sig.skewness:.2f}, {sig.kurtosis:.2f}",
+        f"  {sig.verdict}",
+    ]
+    lines.extend(f"  Obs: {note}" for note in sig.notes)
+    return lines
 
 
 def format_metrics(metrics: Mapping[str, Any]) -> list[str]:

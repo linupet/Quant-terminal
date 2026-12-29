@@ -27,6 +27,7 @@ import pandas as pd
 
 from quant_terminal.backtest.engine import EPS
 from quant_terminal.backtest.metrics import SQRT_YEAR, drawdown
+from quant_terminal.backtest.stats import SharpeSignificance
 
 ROLLING_WINDOWS = {"6m": 126, "12m": 252}
 TOP_DRAWDOWNS = 5
@@ -137,6 +138,8 @@ class Report:
     rebalances: list[Rebalance]
     trades: list[Trade]
     notes: list[str] = field(default_factory=list)
+    # Hur säker Sharpe är, med hänsyn till prövade varianter (#70). None för korta serier.
+    significance: SharpeSignificance | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

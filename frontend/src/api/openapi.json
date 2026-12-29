@@ -1228,6 +1228,16 @@
             "title": "Rolling",
             "type": "array"
           },
+          "significance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharpeSignificance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "start": {
             "anyOf": [
               {
@@ -1520,6 +1530,17 @@
               }
             ],
             "title": "Sharpe"
+          },
+          "significance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharpeSignificance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "PSR, deflated Sharpe och minsta mätperiod, med alla prövade varianter"
           },
           "snapshot": {
             "title": "Snapshot",
@@ -1858,6 +1879,103 @@
           "error"
         ],
         "title": "RunSummaryOut",
+        "type": "object"
+      },
+      "SharpeSignificance": {
+        "description": "Hur säker körningens Sharpe är, i ord och siffror.\n\nSharpe-värdena är i årstakt. Sannolikheterna är mellan 0 och 1.",
+        "properties": {
+          "dsr": {
+            "title": "Dsr",
+            "type": "number"
+          },
+          "expected_max_sharpe": {
+            "title": "Expected Max Sharpe",
+            "type": "number"
+          },
+          "kurtosis": {
+            "title": "Kurtosis",
+            "type": "number"
+          },
+          "min_track_record_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Track Record Days"
+          },
+          "min_track_record_years": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Track Record Years"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "observations": {
+            "title": "Observations",
+            "type": "integer"
+          },
+          "psr": {
+            "title": "Psr",
+            "type": "number"
+          },
+          "sharpe": {
+            "title": "Sharpe",
+            "type": "number"
+          },
+          "skewness": {
+            "title": "Skewness",
+            "type": "number"
+          },
+          "trial_sharpe_std": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Sharpe Std"
+          },
+          "trials": {
+            "title": "Trials",
+            "type": "integer"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "observations",
+          "sharpe",
+          "skewness",
+          "kurtosis",
+          "psr",
+          "trials",
+          "trial_sharpe_std",
+          "expected_max_sharpe",
+          "dsr",
+          "min_track_record_days",
+          "min_track_record_years",
+          "verdict"
+        ],
+        "title": "SharpeSignificance",
         "type": "object"
       },
       "SnapshotOut": {

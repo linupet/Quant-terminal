@@ -32,8 +32,10 @@ from quant_terminal.backtest.service import (
     open_lake,
     open_registry,
     run_report,
+    run_significance,
     strategy_info,
 )
+from quant_terminal.backtest.stats import SharpeSignificance
 from quant_terminal.backtest.strategy import StrategyError, get_strategy, list_strategies
 from quant_terminal.data.lake import DataLake, LakeError
 from quant_terminal.db.models import Run
@@ -186,6 +188,10 @@ class RunDetailOut(RunSummaryOut):
     )
     holdings: list[HoldingOut]
     trades: int
+    significance: SharpeSignificance | None = Field(
+        default=None,
+        description="PSR, deflated Sharpe och minsta mätperiod, med alla prövade varianter",
+    )
 
 
 # --- Hjälpfunktioner ---
@@ -271,8 +277,10 @@ def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut
     benchmark: list[BenchmarkPointOut] = []
     holdings: list[HoldingOut] = []
     trades = 0
+    significance = None
     if run.status == "done":
         art = registry.artifacts(run.id)
+        significance = run_significance(registry, run, art["returns"]["returns"])
         returns = art["returns"]
         dd = drawdown(returns["returns"])
         equity = [
@@ -302,6 +310,7 @@ def _detail(registry: RunRegistry, run: Run, settings: Settings) -> RunDetailOut
         benchmark_equity=benchmark,
         holdings=holdings,
         trades=trades,
+        significance=significance,
     )
 
 
