@@ -23,6 +23,25 @@ export type BudgetOut = {
   day_budget: number;
 };
 
+/** Bidrag från en ticker till bruttoavkastningen över hela perioden. */
+export type Contribution = {
+  ticker: string;
+  contribution: number;
+  average_weight: number;
+  days_held: number;
+};
+
+/** En period under tidigare topp: från toppen via botten till återhämtningen. */
+export type DrawdownPeriod = {
+  peak: string;
+  trough: string;
+  recovery: string | null;
+  depth: number;
+  days_to_trough: number;
+  days_to_recovery: number | null;
+  days: number;
+};
+
 /** Motorinställningar för en körning. */
 export type EngineConfigOut = {
   delay_days: number;
@@ -107,6 +126,27 @@ export type ParamOut = {
   choices: string[];
 };
 
+/** Avkastning för en månad eller ett år. `month` är None för hela år. */
+export type PeriodReturn = {
+  year: number;
+  month: number | null;
+  strategy: number;
+  benchmark: number | null;
+  days: number;
+};
+
+/** Ett sammanhängande innehav i en ticker. */
+export type Position = {
+  ticker: string;
+  side: string;
+  entry: string;
+  exit: string | null;
+  days: number;
+  average_weight: number;
+  price_return: number | null;
+  contribution: number;
+};
+
 /** Dagspriser för en ticker, kolumnvis (effektivt för grafer). */
 export type PriceSeries = {
   day: string[];
@@ -160,6 +200,44 @@ export type QuotesOut = {
   as_of: string | null;
   quotes: QuoteOut[];
   missing: string[];
+};
+
+/** En dag med handel. */
+export type Rebalance = {
+  day: string;
+  trades: number;
+  turnover: number;
+  cost: number;
+};
+
+/** Hela rapporten. `to_dict` ger en form som går att skicka som JSON. */
+export type Report = {
+  start: string | null;
+  end: string | null;
+  benchmark: string | null;
+  gross_return: number;
+  net_return: number;
+  cost_drag: number;
+  monthly: PeriodReturn[];
+  yearly: PeriodReturn[];
+  rolling: RollingPoint[];
+  drawdowns: DrawdownPeriod[];
+  contributions: Contribution[];
+  positions: Position[];
+  rebalances: Rebalance[];
+  trades: Trade[];
+  notes?: string[];
+};
+
+/** Rullande mått en dag. None där fönstret inte är fullt. */
+export type RollingPoint = {
+  day: string;
+  sharpe_6m: number | null;
+  sharpe_12m: number | null;
+  volatility_6m: number | null;
+  volatility_12m: number | null;
+  beta_6m: number | null;
+  beta_12m: number | null;
 };
 
 /** En körning med inställningar, nyckeltal, kapitalkurva och slutinnehav. */
@@ -360,6 +438,17 @@ export type SyncStatusOut = {
   resumed?: string | null;
   failures: Record<string, string>;
   stopped_reason: string;
+};
+
+/** En ändrad vikt i en ticker. */
+export type Trade = {
+  day: string;
+  ticker: string;
+  from_weight: number;
+  to_weight: number;
+  traded: number;
+  cost: number;
+  price: number | null;
 };
 
 /** Ett validerat universum. */

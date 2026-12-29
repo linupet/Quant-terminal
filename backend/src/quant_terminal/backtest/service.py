@@ -7,13 +7,19 @@ from collections.abc import Iterable, Mapping
 from datetime import date
 from typing import Any
 
+import pandas as pd
+
 from quant_terminal.backtest.engine import Costs, EngineConfig
-from quant_terminal.backtest.registry import RegistryError, RunRegistry
-from quant_terminal.backtest.runner import RunSpec
+from quant_terminal.backtest.metrics import benchmark_returns
+from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data, spec_from_run
+from quant_terminal.backtest.report import Report, build_report
+from quant_terminal.backtest.runner import RunSpec, config_from_dict
 from quant_terminal.backtest.strategy import Strategy, StrategyError
-from quant_terminal.data.lake import DataLake
+from quant_terminal.data.lake import DataLake, LakeError
+from quant_terminal.db.models import Run
 from quant_terminal.db.session import current_revision, head_revision, make_engine
 from quant_terminal.settings import Settings
+from quant_terminal.universe import UniverseError
 
 
 def open_registry(settings: Settings) -> RunRegistry:
@@ -28,6 +34,31 @@ def open_registry(settings: Settings) -> RunRegistry:
         )
         raise RegistryError(msg)
     return RunRegistry(engine, settings.runs_dir, git_commit=settings.git_commit)
+
+
+def run_report(registry: RunRegistry, run: Run, lake: DataLake | None) -> Report:
+    """Rapporten för en klar körning, ur dess resultatfiler och samma version av datasjön.
+
+    Om versionen inte går att läsa (borttagen, eller ingen datasjö) blir rapporten
+    utan bidrag och referens, med en förklaring i `notes`.
+    """
+    if run.status != "done":
+        msg = f"körningen {run.id} är inte klar ({run.status})"
+        raise RegistryError(msg)
+    artifacts = registry.artifacts(run.id)
+    index = pd.DatetimeIndex(artifacts["returns"].index)
+    close = bench = None
+    if lake is not None:
+        try:
+            data = load_data(spec_from_run(run), lake)
+        except (LakeError, OSError, ValueError, UniverseError):
+            data = None
+        if data is not None:
+            close = data.close
+            if run.benchmark and run.benchmark in data.close.columns:
+                bench = benchmark_returns(data, run.benchmark, index)
+    rate = config_from_dict(run.engine_config).costs.rate
+    return build_report(artifacts, cost_rate=rate, close=close, benchmark=bench)
 
 
 def open_lake(settings: Settings) -> DataLake:

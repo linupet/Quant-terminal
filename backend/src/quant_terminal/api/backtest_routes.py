@@ -25,8 +25,15 @@ from quant_terminal.api.data_routes import SNAPSHOT_PATTERN, UNIVERSE_PATTERN
 from quant_terminal.backtest.engine import EPS, BacktestError
 from quant_terminal.backtest.metrics import drawdown
 from quant_terminal.backtest.registry import RegistryError, RunRegistry, load_data
+from quant_terminal.backtest.report import Report
 from quant_terminal.backtest.runner import code_hash
-from quant_terminal.backtest.service import build_spec, open_lake, open_registry, strategy_info
+from quant_terminal.backtest.service import (
+    build_spec,
+    open_lake,
+    open_registry,
+    run_report,
+    strategy_info,
+)
 from quant_terminal.backtest.strategy import StrategyError, get_strategy, list_strategies
 from quant_terminal.data.lake import DataLake, LakeError
 from quant_terminal.db.models import Run
@@ -361,6 +368,27 @@ def run_detail(
         return _detail(registry, registry.get(run_id), request.app.state.settings)
     except RegistryError as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+@router.get("/{run_id}/report")
+def run_report_route(
+    request: Request, run_id: Annotated[str, Path(pattern=RUN_ID_PATTERN)]
+) -> Report:
+    """Resultatrapport: månader, år, rullande mått, drawdowns, bidrag, positioner och affärer.
+
+    Räknas ur körningens resultatfiler och samma version av datasjön. Ingenting körs om.
+    """
+    registry = _registry(request)
+    try:
+        run = registry.get(run_id)
+    except RegistryError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    settings: Settings = request.app.state.settings
+    lake = DataLake(settings.lake_dir) if settings.lake_dir.is_dir() else None
+    try:
+        return run_report(registry, run, lake)
+    except RegistryError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.post("", status_code=201)

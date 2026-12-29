@@ -84,6 +84,93 @@
         "title": "BudgetOut",
         "type": "object"
       },
+      "Contribution": {
+        "description": "Bidrag från en ticker till bruttoavkastningen över hela perioden.",
+        "properties": {
+          "average_weight": {
+            "title": "Average Weight",
+            "type": "number"
+          },
+          "contribution": {
+            "title": "Contribution",
+            "type": "number"
+          },
+          "days_held": {
+            "title": "Days Held",
+            "type": "integer"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "contribution",
+          "average_weight",
+          "days_held"
+        ],
+        "title": "Contribution",
+        "type": "object"
+      },
+      "DrawdownPeriod": {
+        "description": "En period under tidigare topp: från toppen via botten till återhämtningen.",
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "days_to_recovery": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Recovery"
+          },
+          "days_to_trough": {
+            "title": "Days To Trough",
+            "type": "integer"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "number"
+          },
+          "peak": {
+            "title": "Peak",
+            "type": "string"
+          },
+          "recovery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery"
+          },
+          "trough": {
+            "title": "Trough",
+            "type": "string"
+          }
+        },
+        "required": [
+          "peak",
+          "trough",
+          "recovery",
+          "depth",
+          "days_to_trough",
+          "days_to_recovery",
+          "days"
+        ],
+        "title": "DrawdownPeriod",
+        "type": "object"
+      },
       "EngineConfigOut": {
         "description": "Motorinställningar för en körning.",
         "properties": {
@@ -556,6 +643,117 @@
         "title": "ParamOut",
         "type": "object"
       },
+      "PeriodReturn": {
+        "description": "Avkastning för en månad eller ett år. `month` är None för hela år.",
+        "properties": {
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "number"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "month",
+          "strategy",
+          "benchmark",
+          "days"
+        ],
+        "title": "PeriodReturn",
+        "type": "object"
+      },
+      "Position": {
+        "description": "Ett sammanhängande innehav i en ticker.",
+        "properties": {
+          "average_weight": {
+            "title": "Average Weight",
+            "type": "number"
+          },
+          "contribution": {
+            "title": "Contribution",
+            "type": "number"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "entry": {
+            "title": "Entry",
+            "type": "string"
+          },
+          "exit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exit"
+          },
+          "price_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Return"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticker",
+          "side",
+          "entry",
+          "exit",
+          "days",
+          "average_weight",
+          "price_return",
+          "contribution"
+        ],
+        "title": "Position",
+        "type": "object"
+      },
       "PriceSeries": {
         "description": "Dagspriser för en ticker, kolumnvis (effektivt för grafer).",
         "properties": {
@@ -913,6 +1111,252 @@
           "missing"
         ],
         "title": "QuotesOut",
+        "type": "object"
+      },
+      "Rebalance": {
+        "description": "En dag med handel.",
+        "properties": {
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "trades": {
+            "title": "Trades",
+            "type": "integer"
+          },
+          "turnover": {
+            "title": "Turnover",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "trades",
+          "turnover",
+          "cost"
+        ],
+        "title": "Rebalance",
+        "type": "object"
+      },
+      "Report": {
+        "description": "Hela rapporten. `to_dict` ger en form som går att skicka som JSON.",
+        "properties": {
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/Contribution"
+            },
+            "title": "Contributions",
+            "type": "array"
+          },
+          "cost_drag": {
+            "title": "Cost Drag",
+            "type": "number"
+          },
+          "drawdowns": {
+            "items": {
+              "$ref": "#/components/schemas/DrawdownPeriod"
+            },
+            "title": "Drawdowns",
+            "type": "array"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "gross_return": {
+            "title": "Gross Return",
+            "type": "number"
+          },
+          "monthly": {
+            "items": {
+              "$ref": "#/components/schemas/PeriodReturn"
+            },
+            "title": "Monthly",
+            "type": "array"
+          },
+          "net_return": {
+            "title": "Net Return",
+            "type": "number"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/Position"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "rebalances": {
+            "items": {
+              "$ref": "#/components/schemas/Rebalance"
+            },
+            "title": "Rebalances",
+            "type": "array"
+          },
+          "rolling": {
+            "items": {
+              "$ref": "#/components/schemas/RollingPoint"
+            },
+            "title": "Rolling",
+            "type": "array"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "title": "Trades",
+            "type": "array"
+          },
+          "yearly": {
+            "items": {
+              "$ref": "#/components/schemas/PeriodReturn"
+            },
+            "title": "Yearly",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "benchmark",
+          "gross_return",
+          "net_return",
+          "cost_drag",
+          "monthly",
+          "yearly",
+          "rolling",
+          "drawdowns",
+          "contributions",
+          "positions",
+          "rebalances",
+          "trades"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "RollingPoint": {
+        "description": "Rullande mått en dag. None där fönstret inte är fullt.",
+        "properties": {
+          "beta_12m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta 12M"
+          },
+          "beta_6m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta 6M"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "sharpe_12m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe 12M"
+          },
+          "sharpe_6m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe 6M"
+          },
+          "volatility_12m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility 12M"
+          },
+          "volatility_6m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility 6M"
+          }
+        },
+        "required": [
+          "day",
+          "sharpe_6m",
+          "sharpe_12m",
+          "volatility_6m",
+          "volatility_12m",
+          "beta_6m",
+          "beta_12m"
+        ],
+        "title": "RollingPoint",
         "type": "object"
       },
       "RunDetailOut": {
@@ -2221,6 +2665,57 @@
         "title": "SyncStatusOut",
         "type": "object"
       },
+      "Trade": {
+        "description": "En ändrad vikt i en ticker.",
+        "properties": {
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "from_weight": {
+            "title": "From Weight",
+            "type": "number"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          },
+          "to_weight": {
+            "title": "To Weight",
+            "type": "number"
+          },
+          "traded": {
+            "title": "Traded",
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "ticker",
+          "from_weight",
+          "to_weight",
+          "traded",
+          "cost",
+          "price"
+        ],
+        "title": "Trade",
+        "type": "object"
+      },
       "Universe": {
         "additionalProperties": false,
         "description": "Ett validerat universum.",
@@ -2546,6 +3041,50 @@
           }
         },
         "summary": "Run Detail",
+        "tags": [
+          "backtests"
+        ]
+      }
+    },
+    "/api/backtests/{run_id}/report": {
+      "get": {
+        "description": "Resultatrapport: månader, år, rullande mått, drawdowns, bidrag, positioner och affärer.\n\nRäknas ur körningens resultatfiler och samma version av datasjön. Ingenting körs om.",
+        "operationId": "run_report_route_api_backtests__run_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{8}T\\d{6}Z-[0-9a-f]{6}$",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Report Route",
         "tags": [
           "backtests"
         ]
